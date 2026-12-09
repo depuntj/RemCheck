@@ -1,3 +1,5 @@
+name: remcheck
+
 x-service: &service
   restart: unless-stopped
   depends_on:
