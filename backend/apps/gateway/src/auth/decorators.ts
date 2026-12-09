@@ -1,0 +1,21 @@
+import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import type { Actor, Role } from '@remcheck/contracts';
+
+export const IS_PUBLIC = 'isPublic';
+export const ROLES = 'roles';
+
+export const Public = () => SetMetadata(IS_PUBLIC, true);
+
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES, roles);
+
+export const AdminOnly = () => Roles('HR_ADMIN', 'IT_ADMIN');
+
+export interface ActorRequest {
+  actor?: Actor;
+}
+
+export const CurrentActor = createParamDecorator((_: unknown, ctx: ExecutionContext): Actor => {
+  const actor = ctx.switchToHttp().getRequest<ActorRequest>().actor;
+  if (!actor) throw new Error('CurrentActor used on a public route');
+  return actor;
+});

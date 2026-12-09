@@ -100,6 +100,12 @@ export class EmployeesService {
     if (!affected) throw appError('NOT_FOUND', 404, 'Employee not found');
   }
 
+  /** Hard delete, only for undoing an onboarding whose login could not be created. */
+  async purge(actor: Actor, { id }: IdRef): Promise<void> {
+    assertAdmin(actor, 'remove employees');
+    await this.employees.delete({ id });
+  }
+
   async getMany({ ids }: EmployeeIds): Promise<EmployeeSummary[]> {
     if (ids.length === 0) return [];
     const rows = await this.employees.find({ where: { id: In(ids) }, withDeleted: true });

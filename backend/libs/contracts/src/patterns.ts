@@ -32,6 +32,7 @@ export const P = {
   EMPLOYEES_CREATE: 'employees.create',
   EMPLOYEES_UPDATE: 'employees.update',
   EMPLOYEES_DELETE: 'employees.delete',
+  EMPLOYEES_PURGE: 'employees.purge',
   EMPLOYEES_GET_MANY: 'employees.getMany',
   EMPLOYEES_ACTIVE_IDS: 'employees.activeIds',
   EMPLOYEES_EFFECTIVE_SCHEDULE: 'employees.effectiveSchedule',

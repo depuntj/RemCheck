@@ -1,0 +1,105 @@
+import 'reflect-metadata';
+import { createServer } from 'node:net';
+import type { INestApplication, INestMicroservice, Type } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { Transport } from '@nestjs/microservices';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import type { Actor, Role } from '@remcheck/contracts';
+import { AuthModule } from '../apps/auth/src/auth.module.js';
+import { AuthService } from '../apps/auth/src/auth.service.js';
+import { EmployeeModule } from '../apps/employee/src/employee.module.js';
+import { configureApp } from '../apps/gateway/src/app.setup.js';
+import { GatewayModule } from '../apps/gateway/src/gateway.module.js';
+
+const systemActor: Actor = { userId: 'system', employeeId: 'system', role: 'IT_ADMIN' };
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, () => {
+      const { port } = server.address() as { port: number };
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function startService(module: Type, envPrefix: string): Promise<INestMicroservice> {
+  const port = await freePort();
+  process.env[`${envPrefix}_TCP_HOST`] = '127.0.0.1';
+  process.env[`${envPrefix}_TCP_PORT`] = String(port);
+  const service = await NestFactory.createMicroservice(module, {
+    transport: Transport.TCP,
+    options: { host: '127.0.0.1', port },
+    logger: false,
+  });
+  await service.listen();
+  return service;
+}
+
+async function clearTables(db: DataSource): Promise<void> {
+  for (const { tableName } of db.entityMetadatas) {
+    await db.query(`DELETE FROM ${tableName}`);
+  }
+}
+
+export interface Stack {
+  http: INestApplication;
+  api: () => ReturnType<typeof request.agent>;
+  services: Record<'auth' | 'employee', INestMicroservice>;
+  reset(): Promise<void>;
+  createUser(user: {
+    email: string;
+    role?: Role;
+    employeeId?: string;
+    password?: string;
+  }): Promise<{
+    userId: string;
+    employeeId: string;
+  }>;
+  login(email: string, password?: string): Promise<string>;
+  close(): Promise<void>;
+}
+
+export async function bootStack(): Promise<Stack> {
+  const services = {
+    auth: await startService(AuthModule, 'AUTH'),
+    employee: await startService(EmployeeModule, 'EMPLOYEE'),
+  };
+  const http = await NestFactory.create(GatewayModule, { logger: false });
+  configureApp(http);
+  await http.init();
+  // Rate limits key on client IP; a fresh IP per test keeps their budgets apart.
+  let client = 0;
+  let clientIp = '10.0.0.1';
+  const api = () => request.agent(http.getHttpServer()).set('X-Forwarded-For', clientIp);
+
+  const stack: Stack = {
+    http,
+    api,
+    services,
+    async reset() {
+      for (const service of Object.values(services)) await clearTables(service.get(DataSource));
+      client += 1;
+      clientIp = `10.0.${Math.floor(client / 250)}.${(client % 250) + 1}`;
+    },
+    async createUser({ email, role = 'EMPLOYEE', employeeId, password = 'Password123!' }) {
+      const id = employeeId ?? crypto.randomUUID();
+      const { userId } = await services.auth
+        .get(AuthService)
+        .createAccount(systemActor, { employeeId: id, email, fullName: email, password, role });
+      return { userId, employeeId: id };
+    },
+    async login(email, password = 'Password123!') {
+      const res = await api().post('/api/auth/login').send({ email, password }).expect(200);
+      return res.body.accessToken as string;
+    },
+    async close() {
+      await http.close();
+      for (const service of Object.values(services)) await service.close();
+    },
+  };
+  return stack;
+}

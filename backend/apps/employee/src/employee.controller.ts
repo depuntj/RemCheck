@@ -114,6 +114,12 @@ export class EmployeeController {
     return ok;
   }
 
+  @MessagePattern(P.EMPLOYEES_PURGE)
+  async purge(@Payload() { actor, data }: Msg<IdRef>) {
+    await this.employees.purge(actor, data);
+    return ok;
+  }
+
   @MessagePattern(P.EMPLOYEES_GET_MANY)
   getMany(@Payload() { data }: Msg<EmployeeIds>) {
     return this.employees.getMany(data);
