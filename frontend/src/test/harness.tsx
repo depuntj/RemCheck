@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import type { Role } from '@remcheck/contracts';
@@ -22,14 +23,40 @@ export const userWith = (role: Role, mustChangePassword = false) => ({
 
 export type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
 
-/** Answers every request with `handler`, falling back to an empty 200. */
+const emptyPage = { items: [], total: 0, page: 1, pageSize: 20 };
+
+/** What an untouched API answers, so screens a test does not care about still render. */
+function fallback(url: string): Response {
+  const path = new URL(url, 'http://test').pathname.replace(/^\/api/, '');
+  if (path === '/corrections/pending-count') return json(200, { count: 2 });
+  if (path === '/attendance/dashboard') {
+    return json(200, {
+      date: '2026-12-09',
+      dayType: 'WORKDAY',
+      activeEmployees: 0,
+      present: 0,
+      late: 0,
+      notCheckedIn: [],
+      overtimePending: 0,
+      correctionsPending: 0,
+    });
+  }
+  if (['/accounts', '/employees', '/attendance', '/overtime'].includes(path)) {
+    return json(200, emptyPage);
+  }
+  if (
+    ['/departments', '/positions', '/work-schedules', '/holidays', '/corrections'].includes(path)
+  ) {
+    return json(200, []);
+  }
+  return json(200, {});
+}
+
+/** Answers every request with `handler`, falling back to empty API responses. */
 export function serve(handler: Handler) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    return (
-      (await handler(url, init)) ??
-      (url.endsWith('/corrections/pending-count') ? json(200, { count: 2 }) : json(200, {}))
-    );
+    return (await handler(url, init)) ?? fallback(url);
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -46,6 +73,13 @@ export function serveSignedIn(role: Role, handler: Handler = () => undefined, mu
 
 export function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<App router={router} />);
+  return router;
+}
+
+/** Renders one screen inside the app's providers, without the route guards. */
+export function renderScreen(ui: ReactElement, path = '/') {
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [path] });
   render(<App router={router} />);
   return router;
 }

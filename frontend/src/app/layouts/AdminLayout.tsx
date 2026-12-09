@@ -188,7 +188,7 @@ export function AdminLayout() {
         <span className="font-bold tracking-tight">RemCheck</span>
       </header>
 
-      <main className="min-w-0">
+      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
         <Outlet />
       </main>
     </div>

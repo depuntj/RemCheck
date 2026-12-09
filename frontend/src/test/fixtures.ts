@@ -1,4 +1,5 @@
 import type {
+  EmployeeDto,
   AttendanceDto,
   AttendanceStatus,
   CorrectionDto,
@@ -89,6 +90,25 @@ export function correction(overrides: Partial<CorrectionDto> = {}): CorrectionDt
     createdAt: '2026-12-09T01:15:00Z',
     awaiting: ['HR', 'IT'],
     canDecide: false,
+    ...overrides,
+  };
+}
+
+export function employee(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
+  return {
+    id: 'e7',
+    employeeNumber: 'DX-0007',
+    fullName: 'Dimas Saputra',
+    email: 'dimas@remcheck.test',
+    phone: null,
+    department: { id: 'd1', name: 'Marketing' },
+    position: { id: 'p1', name: 'Marketing Specialist' },
+    scheduleMode: 'NAMED',
+    scheduleId: 's1',
+    scheduleName: 'Reguler',
+    schedule: REGULER,
+    locationRequired: false,
+    hireDate: '2024-03-01',
     ...overrides,
   };
 }

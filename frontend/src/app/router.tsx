@@ -9,12 +9,17 @@ import { CheckInPage } from '@/features/me/CheckInPage';
 import { CorrectionsPage } from '@/features/me/CorrectionsPage';
 import { HistoryPage } from '@/features/me/HistoryPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
-import { PendingPage } from './PendingPage';
-
-const pending = (path: string, title: string): RouteObject => ({
-  path,
-  element: <PendingPage title={title} />,
-});
+import { AccountsPage } from '@/features/admin/accounts/AccountsPage';
+import { ApprovalsPage } from '@/features/admin/approvals/ApprovalsPage';
+import { AttendanceDetailPage } from '@/features/admin/attendance/AttendanceDetailPage';
+import { AttendanceListPage } from '@/features/admin/attendance/AttendanceListPage';
+import { DashboardPage } from '@/features/admin/dashboard/DashboardPage';
+import { EmployeesPage } from '@/features/admin/employees/EmployeesPage';
+import { DepartmentsPage } from '@/features/admin/master-data/DepartmentsPage';
+import { HolidaysPage } from '@/features/admin/master-data/HolidaysPage';
+import { PositionsPage } from '@/features/admin/master-data/PositionsPage';
+import { SchedulesPage } from '@/features/admin/master-data/SchedulesPage';
+import { OvertimePage } from '@/features/admin/overtime/OvertimePage';
 
 export const routes: RouteObject[] = [
   { path: '/masuk', element: <LoginPage /> },
@@ -39,19 +44,19 @@ export const routes: RouteObject[] = [
           {
             element: <AdminLayout />,
             children: [
-              { index: true, element: <PendingPage title="Ringkasan hari ini" /> },
-              pending('absensi', 'Absensi'),
-              pending('absensi/:id', 'Detail absensi'),
-              pending('persetujuan', 'Persetujuan koreksi'),
-              pending('lembur', 'Lembur'),
-              pending('karyawan', 'Karyawan'),
-              pending('departemen', 'Departemen'),
-              pending('jabatan', 'Jabatan'),
-              pending('jadwal', 'Jadwal kerja'),
-              pending('hari-libur', 'Hari libur'),
+              { index: true, element: <DashboardPage /> },
+              { path: 'absensi', element: <AttendanceListPage /> },
+              { path: 'absensi/:id', element: <AttendanceDetailPage /> },
+              { path: 'persetujuan', element: <ApprovalsPage /> },
+              { path: 'lembur', element: <OvertimePage /> },
+              { path: 'karyawan', element: <EmployeesPage /> },
+              { path: 'departemen', element: <DepartmentsPage /> },
+              { path: 'jabatan', element: <PositionsPage /> },
+              { path: 'jadwal', element: <SchedulesPage /> },
+              { path: 'hari-libur', element: <HolidaysPage /> },
               {
                 element: <RequireRole roles={['IT_ADMIN']} />,
-                children: [pending('akun', 'Akun')],
+                children: [{ path: 'akun', element: <AccountsPage /> }],
               },
             ],
           },
