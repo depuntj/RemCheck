@@ -29,10 +29,16 @@ function reasonFor(error: unknown): 'denied' | 'missing' {
 export function CameraCapture({
   onCapture,
   confirmLabel = 'Pakai foto',
+  confirmDisabled = false,
+  confirmBusy = false,
   children,
 }: {
   onCapture(photo: Blob): void;
   confirmLabel?: string;
+  /** Holds the confirm button, e.g. until a required location is known. */
+  confirmDisabled?: boolean;
+  /** Shows the confirm button working and locks retake. */
+  confirmBusy?: boolean;
   /** Drawn over the viewfinder, e.g. the clock anchored low-left. */
   children?: ReactNode;
 }) {
@@ -207,12 +213,18 @@ export function CameraCapture({
               variant="secondary"
               size="xl"
               onClick={retake}
+              disabled={confirmBusy}
               className="bg-white/15 text-white hover:bg-white/25"
             >
               <RotateCcw aria-hidden />
               Ulangi
             </Button>
-            <Button size="xl" onClick={() => onCapture(phase.blob)}>
+            <Button
+              size="xl"
+              disabled={confirmDisabled || confirmBusy}
+              onClick={() => onCapture(phase.blob)}
+            >
+              {confirmBusy && <LoaderCircle className="animate-spin" aria-hidden />}
               {confirmLabel}
             </Button>
           </div>

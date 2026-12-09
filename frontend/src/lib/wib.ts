@@ -57,6 +57,48 @@ export function formatDuration(minutes: number): string {
   return m === 0 ? `${h} j` : `${h} j ${m} m`;
 }
 
+// WIB is UTC+7 all year: Indonesia keeps no daylight saving.
+const WIB_OFFSET_MS = 7 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/** The WIB calendar date of an instant, as YYYY-MM-DD. */
+export function wibDate(at: Date): string {
+  return new Date(at.getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The instant of a WIB wall-clock time on a WIB date, as an ISO string. */
+export function wibInstant(date: string, hhmm: string): string {
+  const at = Date.parse(`${date}T00:00:00Z`) + hhmmToMinutes(hhmm) * 60_000 - WIB_OFFSET_MS;
+  return new Date(at).toISOString();
+}
+
+/** "08:05": an instant as a WIB time-input value. */
+export function wibHHmm(iso: string): string {
+  return formatWibTime(iso).replace('.', ':');
+}
+
+/** First and last day of a YYYY-MM month. */
+export function monthRange(month: string): { from: string; to: string } {
+  const [year, index] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+const monthName = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** "Desember 2026". */
+export function formatMonth(month: string): string {
+  return monthName.format(new Date(`${month}-01T00:00:00Z`));
+}
+
 export function minutesToHHmm(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;

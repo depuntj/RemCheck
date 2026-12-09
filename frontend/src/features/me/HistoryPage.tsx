@@ -1,0 +1,200 @@
+import { ChevronLeft, ChevronRight, FilePenLine } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { AttendanceDto } from '@remcheck/contracts';
+import { StatusBadge } from '@/components/StatusBadge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError } from '@/lib/api';
+import { messageFor } from '@/lib/errors';
+import {
+  addDays,
+  formatDuration,
+  formatMonth,
+  formatWibDate,
+  formatWibTime,
+  monthRange,
+  wibDate,
+} from '@/lib/wib';
+import { CorrectionDialog } from './CorrectionDialog';
+import { useHistory, useMyCorrections } from './queries';
+
+const CORRECTION_WINDOW_DAYS = 30;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const weekdayShort = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'short' });
+
+function DayRow({
+  record,
+  correctable,
+  correctionPending,
+  onCorrect,
+}: {
+  record: AttendanceDto;
+  correctable: boolean;
+  correctionPending: boolean;
+  onCorrect(): void;
+}) {
+  const date = new Date(`${record.workDate}T00:00:00Z`);
+  return (
+    <li
+      aria-label={formatWibDate(record.workDate)}
+      className="grid grid-cols-[3rem_1fr] gap-x-4 gap-y-2 border-b px-5 py-4 last:border-b-0 sm:grid-cols-[3rem_1fr_auto] sm:items-center"
+    >
+      <div className="row-span-2 text-center sm:row-span-1" aria-hidden>
+        <p className="text-xs font-medium text-muted-foreground uppercase">
+          {weekdayShort.format(date)}
+        </p>
+        <p className="text-2xl font-bold tabular">{date.getUTCDate()}</p>
+      </div>
+      <div className="min-w-0 space-y-1.5">
+        <p className="font-semibold tabular">
+          {formatWibTime(record.checkIn.at)} –{' '}
+          {record.checkOut ? formatWibTime(record.checkOut.at) : '—'}
+          {record.workedMinutes !== null && record.checkOut && (
+            <span className="ml-2 font-normal text-muted-foreground">
+              {formatDuration(record.workedMinutes)}
+            </span>
+          )}
+        </p>
+        <StatusBadge
+          status={record.status}
+          dayType={record.dayType}
+          locationMissing={!record.hasLocation.checkIn}
+        />
+      </div>
+      <div className="col-start-2 sm:col-start-3">
+        {correctionPending ? (
+          <span className="text-sm font-medium text-muted-foreground">Koreksi menunggu</span>
+        ) : (
+          correctable && (
+            <Button variant="outline" size="sm" onClick={onCorrect}>
+              <FilePenLine aria-hidden />
+              Ajukan koreksi
+            </Button>
+          )
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function HistoryPage() {
+  const today = wibDate(new Date());
+  const currentMonth = today.slice(0, 7);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('bulan');
+  const month =
+    requested && MONTH.test(requested) && requested <= currentMonth ? requested : currentMonth;
+  const { from, to } = monthRange(month);
+  const history = useHistory(from, to);
+  const corrections = useMyCorrections();
+  const [correcting, setCorrecting] = useState<AttendanceDto | null>(null);
+
+  const pendingFor = useMemo(
+    () =>
+      new Set(
+        (corrections.data ?? []).filter((c) => c.status === 'PENDING').map((c) => c.attendanceId),
+      ),
+    [corrections.data],
+  );
+  const oldestCorrectable = addDays(today, -CORRECTION_WINDOW_DAYS);
+  const records = useMemo(
+    () => [...(history.data ?? [])].sort((a, b) => b.workDate.localeCompare(a.workDate)),
+    [history.data],
+  );
+
+  const goTo = (next: string) =>
+    setParams(next === currentMonth ? {} : { bulan: next }, { replace: true });
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Riwayat absensi</p>
+          <h1 className="text-2xl font-bold tracking-tight">{formatMonth(month)}</h1>
+        </div>
+        <div className="flex gap-1">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Bulan sebelumnya"
+            onClick={() => goTo(addDays(from, -1).slice(0, 7))}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Bulan berikutnya"
+            disabled={month >= currentMonth}
+            onClick={() => goTo(addDays(to, 1).slice(0, 7))}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+      </header>
+
+      <section
+        aria-busy={history.isPending}
+        className="mt-6 overflow-hidden rounded-xl border bg-card"
+      >
+        {history.isPending && (
+          <ul aria-label="Memuat">
+            {Array.from({ length: 5 }, (_, i) => (
+              <li key={i} className="flex gap-4 border-b px-5 py-4 last:border-b-0">
+                <Skeleton className="h-11 w-12" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-5 w-48" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {history.isError && (
+          <div className="px-5 py-12 text-center">
+            <p role="alert" className="text-sm text-missing">
+              {messageFor(history.error instanceof ApiError ? history.error.code : 'INTERNAL')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => void history.refetch()}
+            >
+              Coba lagi
+            </Button>
+          </div>
+        )}
+
+        {history.isSuccess && records.length === 0 && (
+          <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+            Belum ada absensi di {formatMonth(month)}.
+          </p>
+        )}
+
+        {records.length > 0 && (
+          <ul aria-label={`Absensi ${formatMonth(month)}`}>
+            {records.map((record) => (
+              <DayRow
+                key={record.id}
+                record={record}
+                correctable={record.workDate >= oldestCorrectable}
+                correctionPending={pendingFor.has(record.id)}
+                onCorrect={() => setCorrecting(record)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <p className="mt-4 text-sm text-muted-foreground">
+        Koreksi bisa diajukan untuk absensi {CORRECTION_WINDOW_DAYS} hari terakhir.
+      </p>
+
+      <CorrectionDialog record={correcting} onClose={() => setCorrecting(null)} />
+    </div>
+  );
+}

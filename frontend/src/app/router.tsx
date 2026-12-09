@@ -5,6 +5,10 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { CHANGE_PASSWORD_PATH, GoToLanding, RequireRole, RequireSession } from './guards';
 import { AdminLayout } from './layouts/AdminLayout';
 import { EmployeeLayout } from './layouts/EmployeeLayout';
+import { CheckInPage } from '@/features/me/CheckInPage';
+import { CorrectionsPage } from '@/features/me/CorrectionsPage';
+import { HistoryPage } from '@/features/me/HistoryPage';
+import { ProfilePage } from '@/features/me/ProfilePage';
 import { PendingPage } from './PendingPage';
 
 const pending = (path: string, title: string): RouteObject => ({
@@ -22,10 +26,10 @@ export const routes: RouteObject[] = [
       {
         element: <EmployeeLayout />,
         children: [
-          pending('absen', 'Absen'),
-          pending('riwayat', 'Riwayat'),
-          pending('koreksi', 'Koreksi'),
-          pending('profil', 'Profil'),
+          { path: 'absen', element: <CheckInPage /> },
+          { path: 'riwayat', element: <HistoryPage /> },
+          { path: 'koreksi', element: <CorrectionsPage /> },
+          { path: 'profil', element: <ProfilePage /> },
         ],
       },
       {

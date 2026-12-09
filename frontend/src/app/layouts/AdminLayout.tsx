@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { cn } from 'cn';
 import type { Role } from '@remcheck/contracts';
+import { ROLE_LABEL } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { api } from '@/lib/api';
@@ -59,12 +60,6 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
     ],
   },
 ];
-
-const ROLE_LABEL: Record<Role, string> = {
-  EMPLOYEE: 'Karyawan',
-  HR_ADMIN: 'Admin HR',
-  IT_ADMIN: 'Admin IT',
-};
 
 function usePendingCorrections() {
   return useQuery({

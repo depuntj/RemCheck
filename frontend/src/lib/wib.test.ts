@@ -1,5 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { formatWibDate, formatWibTime, hhmmToMinutes, minutesToHHmm } from './wib';
+import {
+  addDays,
+  formatMonth,
+  formatWibDate,
+  formatWibTime,
+  hhmmToMinutes,
+  minutesToHHmm,
+  monthRange,
+  wibDate,
+  wibHHmm,
+  wibInstant,
+} from './wib';
+
+describe('calendar helpers', () => {
+  it('reads the WIB date, which turns over at 17.00 UTC', () => {
+    expect(wibDate(new Date('2026-12-09T16:59:00Z'))).toBe('2026-12-09');
+    expect(wibDate(new Date('2026-12-09T17:00:00Z'))).toBe('2026-12-10');
+  });
+
+  it('adds days across months', () => {
+    expect(addDays('2026-12-09', -30)).toBe('2026-11-09');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('turns a WIB date and time into an instant and back', () => {
+    expect(wibInstant('2026-12-09', '08:05')).toBe('2026-12-09T01:05:00.000Z');
+    expect(wibHHmm('2026-12-09T01:05:00Z')).toBe('08:05');
+  });
+
+  it('spans a whole month', () => {
+    expect(monthRange('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(formatMonth('2026-12')).toBe('Desember 2026');
+  });
+});
 
 describe('formatWibTime', () => {
   it('shows the Jakarta wall-clock time with a dot separator', () => {
