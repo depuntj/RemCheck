@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import {
   appError,
   isAdmin,
@@ -14,18 +14,11 @@ import {
   type SessionUser,
   type UpdateIdentityRequest,
 } from '@remcheck/contracts';
-import { CLOCK, type Clock } from '@remcheck/common';
+import { CLOCK, isDuplicateKey, type Clock } from '@remcheck/common';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { TokenService } from './tokens/token.service.js';
 import { User } from './users/user.entity.js';
 import { normalizeEmail, toSessionUser } from './users/user.mapper.js';
-
-export function isDuplicateKey(err: unknown): boolean {
-  return (
-    err instanceof QueryFailedError &&
-    (err.driverError as { code?: string } | undefined)?.code === 'ER_DUP_ENTRY'
-  );
-}
 
 @Injectable()
 export class AuthService {

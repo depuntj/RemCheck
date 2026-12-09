@@ -1,4 +1,4 @@
-import type { DataSourceOptions } from 'typeorm';
+import { QueryFailedError, type DataSourceOptions } from 'typeorm';
 import { intEnv, requireEnv } from './env.js';
 
 export type ServicePrefix = 'AUTH' | 'EMPLOYEE' | 'ATTENDANCE';
@@ -24,4 +24,11 @@ export function typeOrmOptions(
     migrationsRun: true,
     synchronize: false,
   };
+}
+
+export function isDuplicateKey(err: unknown): boolean {
+  return (
+    err instanceof QueryFailedError &&
+    (err.driverError as { code?: string } | undefined)?.code === 'ER_DUP_ENTRY'
+  );
 }

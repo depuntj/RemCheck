@@ -1,12 +1,7 @@
 import { wibDayOfWeek } from '@remcheck/common';
+import type { Schedule } from '@remcheck/contracts';
 
-/** Times of day are minutes after midnight, WIB. */
-export interface Schedule {
-  windowStart: number;
-  windowEnd: number;
-  minWorkMinutes: number;
-  toleranceMinutes: number;
-}
+export type { Schedule };
 
 export type DayType = 'WORKDAY' | 'WEEKEND' | 'HOLIDAY';
 

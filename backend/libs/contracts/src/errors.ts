@@ -1,4 +1,5 @@
 import { RpcException } from '@nestjs/microservices';
+import { isAdmin, type Role } from './roles.js';
 
 export type ErrorCode =
   | 'VALIDATION'
@@ -50,4 +51,8 @@ export function isErrorBody(value: unknown): value is ErrorBody {
     typeof (value as ErrorBody).statusCode === 'number' &&
     typeof (value as ErrorBody).code === 'string'
   );
+}
+
+export function assertAdmin(actor: { role: Role }, action = 'do this'): void {
+  if (!isAdmin(actor.role)) throw appError('FORBIDDEN', 403, `Only admins can ${action}`);
 }
