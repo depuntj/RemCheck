@@ -48,6 +48,18 @@ describe('TodayCard', () => {
     expect(screen.getByText('Pulang 17.10')).toBeInTheDocument();
   });
 
+  it.each([
+    ['2026-12-09T02:00:00Z', 'Paling lambat masuk 10.15 agar tepat waktu.'],
+    ['2026-12-09T04:25:00Z', 'Sudah lewat 10.15: absen sekarang tercatat terlambat.'],
+    [
+      '2026-12-09T13:30:00Z',
+      'Jendela kerja tutup pukul 18.00. Absen sekarang tercatat terlambat dan kurang jam.',
+    ],
+  ])('tells the truth about the deadline at %s', (at, copy) => {
+    render(<TodayCard today={today()} now={new Date(at)} onAction={() => {}} />);
+    expect(screen.getByText(copy)).toBeInTheDocument();
+  });
+
   it('warns that a day off counts as overtime', () => {
     render(<TodayCard today={today({ dayType: 'WEEKEND' })} now={now} onAction={() => {}} />);
     expect(screen.getByText(/dihitung sebagai lembur/)).toBeInTheDocument();

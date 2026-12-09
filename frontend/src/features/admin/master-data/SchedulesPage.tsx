@@ -56,7 +56,7 @@ export function SchedulesPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="w-full max-w-4xl">
       <PageHeader
         eyebrow="Data master"
         title="Jadwal kerja"

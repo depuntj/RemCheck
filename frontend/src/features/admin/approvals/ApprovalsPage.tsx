@@ -173,7 +173,7 @@ function CorrectionCard({
         </div>
         <Link
           to={`/admin/absensi/${correction.attendanceId}`}
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="text-sm font-medium underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
         >
           Lihat absensi
         </Link>
@@ -231,7 +231,7 @@ export function ApprovalsPage() {
   const tab = TABS.find((t) => t.value === status)!;
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader eyebrow="Koreksi absensi" title="Persetujuan">
         Koreksi diterapkan setelah disetujui HR dan IT oleh dua orang berbeda. Kamu menyetujui sisi{' '}
         {side ?? '—'}.

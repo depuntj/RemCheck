@@ -207,7 +207,7 @@ export function OvertimePage() {
       : { status: 'loading' };
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="w-full max-w-5xl">
       <PageHeader eyebrow="Tinjauan" title="Lembur">
         Absensi di akhir pekan dan hari libur tercatat sebagai lembur dan perlu ditinjau.
       </PageHeader>

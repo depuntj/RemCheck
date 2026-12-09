@@ -33,7 +33,7 @@ export function HolidaysPage() {
   const sorted = holidays.data && [...holidays.data].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         eyebrow="Data master"
         title={`Hari libur ${year}`}

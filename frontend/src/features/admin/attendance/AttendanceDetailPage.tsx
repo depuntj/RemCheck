@@ -1,10 +1,13 @@
-import { ChevronLeft, ImageOff, MapPinOff } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { ChevronLeft, FilePenLine, ImageOff, MapPinOff } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { AttendanceDetail, Evidence, RevisionDto } from '@remcheck/contracts';
 import { latestOnTimeStart } from '@remcheck/contracts/schedule';
 import { StatusBadge } from '@/components/StatusBadge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CorrectionDialog, isCorrectable } from '@/features/me/CorrectionDialog';
+import { useAuth } from '@/lib/auth';
 import { useAuthedImage } from '@/lib/useAuthedImage';
 import {
   formatDuration,
@@ -118,30 +121,44 @@ function Revisions({ revisions }: { revisions: RevisionDto[] }) {
 
 function Detail({ record }: { record: AttendanceDetail }) {
   const { schedule } = record;
+  const { user } = useAuth();
+  const [correcting, setCorrecting] = useState(false);
+  // Nobody corrects their own attendance from here; their own goes through Riwayat.
+  const canOpenCorrection =
+    record.employee.id !== user?.employeeId && isCorrectable(record.workDate);
   return (
     <>
-      <header className="mb-6">
-        <p className="text-sm font-medium text-muted-foreground">
-          {formatWibDate(record.workDate)}
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight">{record.employee.fullName}</h1>
-        <p className="text-muted-foreground">
-          {record.employee.positionName} · {record.employee.departmentName} ·{' '}
-          <span className="tabular">{record.employee.employeeNumber}</span>
-        </p>
-        <StatusBadge
-          status={record.status}
-          dayType={record.dayType}
-          locationMissing={!record.hasLocation.checkIn}
-          className="mt-3"
-        />
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">
+            {formatWibDate(record.workDate)}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{record.employee.fullName}</h1>
+          <p className="text-muted-foreground">
+            {record.employee.positionName} · {record.employee.departmentName} ·{' '}
+            <span className="tabular">{record.employee.employeeNumber}</span>
+          </p>
+          <StatusBadge
+            status={record.status}
+            dayType={record.dayType}
+            locationMissing={!record.hasLocation.checkIn}
+            className="mt-3"
+          />
+        </div>
+        {canOpenCorrection && (
+          <Button variant="outline" onClick={() => setCorrecting(true)}>
+            <FilePenLine aria-hidden />
+            Buka koreksi
+          </Button>
+        )}
       </header>
+      <CorrectionDialog record={correcting ? record : null} onClose={() => setCorrecting(false)} />
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_1fr_18rem]">
+      <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-[minmax(0,20rem)_minmax(0,20rem)_minmax(16rem,1fr)]">
         <EvidencePanel title="Masuk" evidence={record.checkIn} />
         <EvidencePanel title="Pulang" evidence={record.checkOut} />
 
-        <aside className="space-y-6 lg:border-l lg:pl-8">
+        <aside className="space-y-6 sm:col-span-2 xl:col-span-1 xl:border-l xl:pl-8">
           <section aria-labelledby="schedule-heading">
             <h2 id="schedule-heading" className="mb-2 font-semibold">
               Jadwal saat itu
@@ -201,7 +218,7 @@ export function AttendanceDetailPage() {
   const detail = useAttendanceDetail(id);
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full max-w-6xl">
       <Link
         to="/admin/absensi"
         className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -212,7 +229,7 @@ export function AttendanceDetailPage() {
       {detail.isPending && (
         <div className="space-y-4">
           <Skeleton className="h-8 w-64" />
-          <div className="grid gap-8 lg:grid-cols-2">
+          <div className="grid gap-8 sm:grid-cols-2 xl:max-w-[40rem]">
             <Skeleton className="aspect-[4/5] rounded-xl" />
             <Skeleton className="aspect-[4/5] rounded-xl" />
           </div>

@@ -32,7 +32,7 @@ export function PositionsPage() {
     );
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         eyebrow="Data master"
         title="Jabatan"

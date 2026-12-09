@@ -127,7 +127,7 @@ export function AttendanceListPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full max-w-6xl">
       <PageHeader
         eyebrow="Monitoring"
         title="Absensi"

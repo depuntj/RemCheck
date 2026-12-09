@@ -26,10 +26,17 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '@/lib/api';
 import { messageFor } from '@/lib/errors';
-import { formatWibDate, wibHHmm, wibInstant } from '@/lib/wib';
+import { addDays, formatWibDate, wibDate, wibHHmm, wibInstant } from '@/lib/wib';
 import { useRequestCorrection } from './queries';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The attendance service refuses corrections on records older than this. */
+export const CORRECTION_WINDOW_DAYS = 30;
+
+export function isCorrectable(workDate: string, now = new Date()): boolean {
+  return workDate >= addDays(wibDate(now), -CORRECTION_WINDOW_DAYS);
+}
 
 const schema = z.object({
   checkIn: z.string().regex(TIME, 'Isi jam masuk.'),

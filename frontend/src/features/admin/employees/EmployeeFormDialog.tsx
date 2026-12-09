@@ -166,6 +166,7 @@ function EmployeeForm({ employee, onDone }: { employee: EmployeeDto | null; onDo
   const schedules = useMasterList('work-schedules');
   const save = useSaveEmployee();
   const [failure, setFailure] = useState<string | null>(null);
+  const scheduleHeadingId = useId();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaultsFor(employee),
@@ -275,9 +276,12 @@ function EmployeeForm({ employee, onDone }: { employee: EmployeeDto | null; onDo
           {text('hireDate', 'Tanggal masuk', { type: 'date', className: 'tabular' })}
         </fieldset>
 
-        <fieldset className="space-y-3 border-t pt-5">
+        <fieldset aria-labelledby={scheduleHeadingId} className="space-y-3 border-t pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <legend className="font-semibold">Jadwal kerja</legend>
+            {/* A <legend> must be the fieldset's first child, so a heading names the group. */}
+            <h3 id={scheduleHeadingId} className="font-semibold">
+              Jadwal kerja
+            </h3>
             <Controller
               control={form.control}
               name="scheduleMode"

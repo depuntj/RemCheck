@@ -16,10 +16,9 @@ import {
   monthRange,
   wibDate,
 } from '@/lib/wib';
-import { CorrectionDialog } from './CorrectionDialog';
+import { CORRECTION_WINDOW_DAYS, CorrectionDialog, isCorrectable } from './CorrectionDialog';
 import { useHistory, useMyCorrections } from './queries';
 
-const CORRECTION_WINDOW_DAYS = 30;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const weekdayShort = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'short' });
@@ -39,9 +38,9 @@ function DayRow({
   return (
     <li
       aria-label={formatWibDate(record.workDate)}
-      className="grid grid-cols-[3rem_1fr] gap-x-4 gap-y-2 border-b px-5 py-4 last:border-b-0 sm:grid-cols-[3rem_1fr_auto] sm:items-center"
+      className="grid grid-cols-[3rem_1fr_auto] items-center gap-x-3 border-b py-4 pr-3 pl-4 last:border-b-0 sm:gap-x-4 sm:px-5"
     >
-      <div className="row-span-2 text-center sm:row-span-1" aria-hidden>
+      <div className="text-center" aria-hidden>
         <p className="text-xs font-medium text-muted-foreground uppercase">
           {weekdayShort.format(date)}
         </p>
@@ -63,14 +62,20 @@ function DayRow({
           locationMissing={!record.hasLocation.checkIn}
         />
       </div>
-      <div className="col-start-2 sm:col-start-3">
+      <div className="max-w-24 text-right sm:max-w-none">
         {correctionPending ? (
-          <span className="text-sm font-medium text-muted-foreground">Koreksi menunggu</span>
+          <span className="text-xs font-medium text-muted-foreground">Koreksi menunggu</span>
         ) : (
           correctable && (
-            <Button variant="outline" size="sm" onClick={onCorrect}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Ajukan koreksi"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={onCorrect}
+            >
               <FilePenLine aria-hidden />
-              Ajukan koreksi
+              Koreksi
             </Button>
           )
         )}
@@ -98,7 +103,6 @@ export function HistoryPage() {
       ),
     [corrections.data],
   );
-  const oldestCorrectable = addDays(today, -CORRECTION_WINDOW_DAYS);
   const records = useMemo(
     () => [...(history.data ?? [])].sort((a, b) => b.workDate.localeCompare(a.workDate)),
     [history.data],
@@ -181,7 +185,7 @@ export function HistoryPage() {
               <DayRow
                 key={record.id}
                 record={record}
-                correctable={record.workDate >= oldestCorrectable}
+                correctable={isCorrectable(record.workDate)}
                 correctionPending={pendingFor.has(record.id)}
                 onCorrect={() => setCorrecting(record)}
               />

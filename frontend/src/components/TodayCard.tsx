@@ -29,6 +29,16 @@ function wibMinute(iso: string): number {
   return h * 60 + m;
 }
 
+/** What checking in right now means for the day, before anyone has. */
+function deadlineCopy(schedule: TodayView['schedule'], minute: number): string {
+  const latest = clock(latestOnTimeStart(schedule));
+  if (minute <= latestOnTimeStart(schedule))
+    return `Paling lambat masuk ${latest} agar tepat waktu.`;
+  if (minute < schedule.windowEnd)
+    return `Sudah lewat ${latest}: absen sekarang tercatat terlambat.`;
+  return `Jendela kerja tutup pukul ${clock(schedule.windowEnd)}. Absen sekarang tercatat terlambat dan kurang jam.`;
+}
+
 export function TodayCard({
   today,
   onAction,
@@ -77,7 +87,7 @@ export function TodayCard({
               <p className="font-semibold">Belum absen masuk</p>
               {!isDayOff && (
                 <p className="text-muted-foreground tabular">
-                  Paling lambat masuk {clock(latestOnTimeStart(schedule))} agar tepat waktu.
+                  {deadlineCopy(schedule, wibMinute(now.toISOString()))}
                 </p>
               )}
             </>

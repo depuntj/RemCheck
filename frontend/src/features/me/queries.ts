@@ -66,6 +66,12 @@ export function useRequestCorrection() {
   return useMutation({
     mutationFn: (request: CorrectionRequest) =>
       api<CorrectionDto>('/corrections', jsonBody('POST', request)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKeys.corrections }),
+    // The admin inbox, its badge and the attendance views all show correction state.
+    onSuccess: () =>
+      Promise.all(
+        [meKeys.corrections, ['corrections'], ['attendance']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

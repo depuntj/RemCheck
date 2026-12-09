@@ -58,7 +58,7 @@ export function DashboardPage() {
   const isToday = date === today;
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="w-full max-w-5xl">
       <PageHeader
         eyebrow={isToday ? 'Hari ini' : 'Ringkasan'}
         title={formatWibDate(date)}
@@ -136,9 +136,12 @@ export function DashboardPage() {
                   : 'Tidak ada yang wajib absen hari ini.'}
               </p>
             ) : (
-              <ul className="divide-y rounded-xl border bg-card">
+              <ul className="grid gap-2 lg:grid-cols-2">
                 {data.notCheckedIn.map((person) => (
-                  <li key={person.id} className="flex items-center justify-between gap-4 px-5 py-3">
+                  <li
+                    key={person.id}
+                    className="flex items-center justify-between gap-4 rounded-xl border bg-card px-5 py-3"
+                  >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{person.fullName}</p>
                       <p className="truncate text-sm text-muted-foreground">

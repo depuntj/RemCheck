@@ -1,25 +1,73 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { ADMIN_ROLES } from '@remcheck/contracts/roles';
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { CHANGE_PASSWORD_PATH, GoToLanding, RequireRole, RequireSession } from './guards';
-import { AdminLayout } from './layouts/AdminLayout';
-import { EmployeeLayout } from './layouts/EmployeeLayout';
 import { CheckInPage } from '@/features/me/CheckInPage';
 import { CorrectionsPage } from '@/features/me/CorrectionsPage';
 import { HistoryPage } from '@/features/me/HistoryPage';
 import { ProfilePage } from '@/features/me/ProfilePage';
-import { AccountsPage } from '@/features/admin/accounts/AccountsPage';
-import { ApprovalsPage } from '@/features/admin/approvals/ApprovalsPage';
-import { AttendanceDetailPage } from '@/features/admin/attendance/AttendanceDetailPage';
-import { AttendanceListPage } from '@/features/admin/attendance/AttendanceListPage';
-import { DashboardPage } from '@/features/admin/dashboard/DashboardPage';
-import { EmployeesPage } from '@/features/admin/employees/EmployeesPage';
-import { DepartmentsPage } from '@/features/admin/master-data/DepartmentsPage';
-import { HolidaysPage } from '@/features/admin/master-data/HolidaysPage';
-import { PositionsPage } from '@/features/admin/master-data/PositionsPage';
-import { SchedulesPage } from '@/features/admin/master-data/SchedulesPage';
-import { OvertimePage } from '@/features/admin/overtime/OvertimePage';
+import { CHANGE_PASSWORD_PATH, GoToLanding, RequireRole, RequireSession } from './guards';
+import { EmployeeLayout } from './layouts/EmployeeLayout';
+
+/**
+ * Admin screens load on first visit: most sessions are employees on phones, who never
+ * need the admin code, the tables or the map.
+ */
+const lazyPage =
+  <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType) =>
+  async () => ({ Component: pick(await load()) });
+
+const admin = {
+  layout: lazyPage(
+    () => import('./layouts/AdminLayout'),
+    (m) => m.AdminLayout,
+  ),
+  dashboard: lazyPage(
+    () => import('@/features/admin/dashboard/DashboardPage'),
+    (m) => m.DashboardPage,
+  ),
+  attendance: lazyPage(
+    () => import('@/features/admin/attendance/AttendanceListPage'),
+    (m) => m.AttendanceListPage,
+  ),
+  attendanceDetail: lazyPage(
+    () => import('@/features/admin/attendance/AttendanceDetailPage'),
+    (m) => m.AttendanceDetailPage,
+  ),
+  approvals: lazyPage(
+    () => import('@/features/admin/approvals/ApprovalsPage'),
+    (m) => m.ApprovalsPage,
+  ),
+  overtime: lazyPage(
+    () => import('@/features/admin/overtime/OvertimePage'),
+    (m) => m.OvertimePage,
+  ),
+  employees: lazyPage(
+    () => import('@/features/admin/employees/EmployeesPage'),
+    (m) => m.EmployeesPage,
+  ),
+  departments: lazyPage(
+    () => import('@/features/admin/master-data/DepartmentsPage'),
+    (m) => m.DepartmentsPage,
+  ),
+  positions: lazyPage(
+    () => import('@/features/admin/master-data/PositionsPage'),
+    (m) => m.PositionsPage,
+  ),
+  schedules: lazyPage(
+    () => import('@/features/admin/master-data/SchedulesPage'),
+    (m) => m.SchedulesPage,
+  ),
+  holidays: lazyPage(
+    () => import('@/features/admin/master-data/HolidaysPage'),
+    (m) => m.HolidaysPage,
+  ),
+  accounts: lazyPage(
+    () => import('@/features/admin/accounts/AccountsPage'),
+    (m) => m.AccountsPage,
+  ),
+};
 
 export const routes: RouteObject[] = [
   { path: '/masuk', element: <LoginPage /> },
@@ -42,21 +90,21 @@ export const routes: RouteObject[] = [
         element: <RequireRole roles={ADMIN_ROLES} />,
         children: [
           {
-            element: <AdminLayout />,
+            lazy: admin.layout,
             children: [
-              { index: true, element: <DashboardPage /> },
-              { path: 'absensi', element: <AttendanceListPage /> },
-              { path: 'absensi/:id', element: <AttendanceDetailPage /> },
-              { path: 'persetujuan', element: <ApprovalsPage /> },
-              { path: 'lembur', element: <OvertimePage /> },
-              { path: 'karyawan', element: <EmployeesPage /> },
-              { path: 'departemen', element: <DepartmentsPage /> },
-              { path: 'jabatan', element: <PositionsPage /> },
-              { path: 'jadwal', element: <SchedulesPage /> },
-              { path: 'hari-libur', element: <HolidaysPage /> },
+              { index: true, lazy: admin.dashboard },
+              { path: 'absensi', lazy: admin.attendance },
+              { path: 'absensi/:id', lazy: admin.attendanceDetail },
+              { path: 'persetujuan', lazy: admin.approvals },
+              { path: 'lembur', lazy: admin.overtime },
+              { path: 'karyawan', lazy: admin.employees },
+              { path: 'departemen', lazy: admin.departments },
+              { path: 'jabatan', lazy: admin.positions },
+              { path: 'jadwal', lazy: admin.schedules },
+              { path: 'hari-libur', lazy: admin.holidays },
               {
                 element: <RequireRole roles={['IT_ADMIN']} />,
-                children: [{ path: 'akun', element: <AccountsPage /> }],
+                children: [{ path: 'akun', lazy: admin.accounts }],
               },
             ],
           },
