@@ -1,0 +1,251 @@
+# RemCheck
+
+RemCheck (remote check-in) is a work-from-home attendance system. Employees check in and out from their phone with a selfie and their location, and the server records the time. HR and IT admins maintain employee master data and see the attendance: photos, a map, late and short-hours flags, overtime on days off, and a CSV export. Recorded attendance can't be edited directly. A wrong record is fixed only through a correction request that one HR admin and one IT admin, two different people, both approve, and every change leaves a revision trail.
+
+The backend is NestJS microservices behind an HTTP gateway, on MySQL. The frontend is React with Tailwind and shadcn/ui. The UI copy is in Bahasa Indonesia; the code, API and commits are in English.
+
+## Quick start
+
+Requirements: Docker with Compose v2.
+
+```sh
+docker compose up --build
+```
+
+On first start, the services wait for MySQL and run their migrations, then a one-shot `seed` container fills the empty database. Then:
+
+- App: <http://localhost:8080>
+- API docs (Swagger): <http://localhost:8080/api/docs>
+
+Every seeded account uses the password **`Password123!`**.
+
+| Email                  | Name           | Role     | Notes                                    |
+| ---------------------- | -------------- | -------- | ---------------------------------------- |
+| `hr1@remcheck.test`    | Sari Wulandari | HR admin |                                          |
+| `hr2@remcheck.test`    | Agus Setiawan  | HR admin | location not required                    |
+| `it1@remcheck.test`    | Rizky Pratama  | IT admin | can also manage accounts                 |
+| `it2@remcheck.test`    | Dewi Lestari   | IT admin | flexible schedule                        |
+| `budi@remcheck.test`   | Budi Santoso   | Employee | regular schedule                         |
+| `dimas@remcheck.test`  | Dimas Saputra  | Employee | flexible schedule, location not required |
+| `eka@remcheck.test`    | Eka Putri      | Employee | part-time schedule                       |
+| `hendra@remcheck.test` | Hendra Wijaya  | Employee | custom schedule                          |
+
+There are 17 people in all; the rest are listed in `backend/apps/seed/src/data.ts`. The seed covers two weeks of attendance: on-time, late, short-hours and missing check-out days, weekend overtime, one corrected record and one pending correction. It also includes upcoming holidays.
+
+### Stopping
+
+```sh
+docker compose stop          # pause the containers; `docker compose start` resumes them
+docker compose down          # remove the containers; data and photos are kept
+docker compose down -v       # remove the containers and the database and photo volumes
+```
+
+If you started it with `docker compose up` in the foreground, press `Ctrl+C` first, then run one of the commands above.
+
+To reset to a fresh seed: `docker compose down -v && docker compose up --build`.
+
+## How the brief is met
+
+| Criterion                                               | Where                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Proper database structure                               | Each service owns its own schema (`auth_db`, `employee_db`, `attendance_db`) with TypeORM entities and explicit migrations; there are no cross-schema joins. See [Data model](#data-model).                                |
+| Connecting to a database                                | `backend/libs/common/src/database.ts`. Connection settings come from env; migrations run on start and `synchronize` is off.                                                                                                |
+| Microservices API                                       | `gateway` (HTTP) talks to `auth`, `employee` and `attendance` over Nest TCP transport. Message names and payload types are shared in `backend/libs/contracts`.                                                             |
+| Full CRUD through the API                               | Employees, departments, positions, work schedules and holidays: `GET/POST/PATCH/DELETE /api/{employees,departments,positions,work-schedules,holidays}`.                                                                    |
+| React pages calling the API with custom components      | `frontend/src/features/*`. The custom components are in `frontend/src/components`: `TodayCard`, `CameraCapture`, `LocationCapture`, `AttendanceMap`, `DataTable`, `StatusBadge`, `TimeWindowInput` and `ApprovalTimeline`. |
+| Use case 1: WFH check-in with time and photo            | `/absen` in the app; `POST /api/attendance/me/check-in` and `/check-out` (multipart: photo, lat, lng, accuracy).                                                                                                           |
+| Use case 2: HR maintains employees and views attendance | `/admin/karyawan` and `/admin/absensi` in the app; `/api/employees` and `GET /api/attendance` (read-only, with filters, detail and CSV export).                                                                            |
+
+## Architecture
+
+```
+browser ──HTTP──▶ web (nginx: static React build, proxies /api)
+                   │
+                   ▼
+               gateway (NestJS HTTP, JWT guard, role guard, Swagger)
+              ┌────┼──────────────┐
+           TCP│    │TCP           │TCP
+              ▼    ▼              ▼
+            auth  employee     attendance ──▶ photo volume
+              │    │              │
+              ▼    ▼              ▼
+          auth_db employee_db attendance_db   (three schemas, one MySQL instance)
+```
+
+- **Gateway**
+  - It is the only HTTP surface.
+  - It verifies JWTs, enforces roles and validates request bodies.
+  - It maps service errors to one JSON shape: `{ statusCode, code, message, details? }`. The `code` is stable, and the frontend maps it to Indonesian copy.
+  - It owns no data.
+- **Services**
+  - They listen on TCP inside the Docker network only.
+  - Each owns its own schema.
+  - When one needs another's data, it asks by message. For example, attendance asks employee for the effective schedule at check-in.
+- **Photos**
+  - The browser resizes each photo to a 1280 px maximum edge and re-encodes it as JPEG before upload.
+  - The gateway caps uploads at 2 MB; the attendance service checks the magic bytes (JPEG, PNG or WebP) before writing anything.
+  - Attendance stores the files on a volume.
+  - Photos are served only through the gateway, to the owner or an admin.
+- **Sessions**
+  - A 15-minute access token is held in memory.
+  - A rotating refresh token lives in an `httpOnly`, `SameSite=Strict` cookie scoped to `/api/auth`.
+  - A password set by HR or IT must be changed at first login.
+
+## Data model
+
+Tables use UUID `id`s and `created_at`/`updated_at`, except the append-only `refresh_tokens` and `attendance_revisions`, which keep only their creation time.
+
+The column types are dialect-neutral:
+
+- Enums are `VARCHAR` columns validated in code.
+- Times of day are `SMALLINT` minutes after midnight.
+- Timestamps are stored in UTC.
+
+**auth_db**
+
+- `users`: email, bcrypt hash, role (`EMPLOYEE`, `HR_ADMIN` or `IT_ADMIN`), locked and must-change-password flags, and the linked `employee_id`.
+- `refresh_tokens`: stores token hashes only. Tokens rotate on every use and are revoked on logout, lock or delete.
+
+**employee_db**
+
+- `departments`, `positions` and `work_schedules`.
+- `employees` (soft delete). Each employee has either a named schedule or the four custom schedule fields, and a `location_required` flag.
+
+**attendance_db**
+
+- `attendances`
+  - One row per employee per WIB day.
+  - Holds the check-in and check-out evidence: time, photo, lat, lng and accuracy.
+  - Holds the day type and a snapshot of the schedule taken at check-in.
+  - Holds the late, short-hours and corrected flags.
+  - Holds the overtime review.
+- `holidays`.
+- `corrections`: the proposed times, the reason, each side's approval or the rejection, and when it was applied.
+- `attendance_revisions`: one row per field a correction changed, with the old and new values.
+
+## Attendance rules
+
+All business time is WIB (UTC+7). The client never sends a timestamp. A schedule is a window `[S, E]`, a minimum number of working hours `M` and a tolerance `T`.
+
+- **Day type** is fixed at check-in:
+  - `HOLIDAY` if the date is a holiday
+  - otherwise `WEEKEND` on Saturday or Sunday
+  - otherwise `WORKDAY`
+- **Late** applies to workdays only: check-in after `(E − M) + T`, the last start that still fits `M` hours plus tolerance.
+- **Short hours** applies to workdays only: check-out minus `max(check-in, S)` is less than `M`. Checking in before `S` is allowed but doesn't add hours; checking out after `E` is fine.
+- **Missing check-out** is worked out when the record is read, never stored, so a correction clears it.
+- **Days off**: work on a weekend or holiday is never late or short. It becomes overtime that an admin approves or rejects.
+- **Evidence**: a photo is required for both check-in and check-out. Location is always requested. If the employee's account requires location, the action is blocked without it; otherwise the record shows "Lokasi tidak tersedia".
+
+Worked example with `S` = 07:00, `E` = 18:00, `M` = 3 h, `T` = 15 m. The latest on-time start is 15:15.
+
+| Check-in | Check-out | Result                 |
+| -------- | --------- | ---------------------- |
+| 15:00    | 18:15     | on time                |
+| 15:10    | —         | on time                |
+| 15:20    | —         | late                   |
+| 09:00    | 11:00     | short hours            |
+| 06:30    | —         | hours count from 07:00 |
+
+The rules are one pure module, `backend/libs/common/src/attendance-rules.ts`, with the most heavily tested code in the repo.
+
+## Corrections
+
+Corrections enforce a two-person rule:
+
+1. **Request**
+   - An employee asks for a correction on their own record from _Riwayat_.
+   - An admin can open one on someone else's record from the attendance detail. Opening it counts as that admin's own side's approval.
+   - Only records from the last 30 days can be corrected.
+   - Only times change. Photos and locations never do.
+2. **Approval**: one HR admin and one IT admin must approve, and they must be two different people. Neither may be the employee the record belongs to. Roles are checked again when the correction is applied.
+3. **Apply**: the second approval applies the change in one transaction. It updates the times, recomputes late and short hours from the snapshot, marks the record _Dikoreksi_, and writes one revision row per changed field.
+4. **Reject**: either side can reject with a note, and nothing changes.
+
+A record can have only one open correction at a time. The state machine is in `backend/apps/attendance/src/corrections/correction-approval.ts`.
+
+## Roles
+
+|                                                                      | Employee | HR admin | IT admin |
+| -------------------------------------------------------------------- | :------: | :------: | :------: |
+| Check in and out, see own history, request a correction              |    ✓     |    ✓     |    ✓     |
+| Employees and master data CRUD, view all attendance, review overtime |          |    ✓     |    ✓     |
+| Approve the HR side of a correction                                  |          |    ✓     |          |
+| Approve the IT side of a correction                                  |          |          |    ✓     |
+| Accounts: reset password, lock, change role                          |          |          |    ✓     |
+| Edit attendance directly                                             |          |          |          |
+
+Admins are employees too. Nobody approves or reviews their own attendance.
+
+## Development
+
+Requirements: Node 22.12+ and pnpm.
+
+```sh
+pnpm install
+pnpm dev:db                  # MySQL in Docker on port 3307, with the three schemas and users
+cp .env.example .env
+pnpm build
+```
+
+Run each of these in its own terminal. Start the seed once the services have migrated: it fills an empty database and exits, and does nothing if accounts already exist.
+
+```sh
+node --env-file=.env backend/apps/auth/dist/main.js
+node --env-file=.env backend/apps/employee/dist/main.js
+node --env-file=.env backend/apps/attendance/dist/main.js
+node --env-file=.env backend/apps/gateway/dist/main.js
+node --env-file=.env backend/apps/seed/dist/main.js
+pnpm dev:web                 # http://localhost:5173, proxies /api to the gateway on :3000
+```
+
+To stop, press `Ctrl+C` in each terminal, then stop the development database:
+
+```sh
+docker compose -f docker-compose.dev.yml down      # keeps the data
+docker compose -f docker-compose.dev.yml down -v   # also deletes the data
+```
+
+## Tests
+
+Every test project uses Vitest and runs from the repo root.
+
+```sh
+pnpm test        # backend unit tests and frontend component and flow tests
+pnpm test:int    # service integration tests against MySQL (needs `pnpm dev:db`)
+pnpm test:e2e    # gateway HTTP through to every service against MySQL (needs `pnpm dev:db`)
+pnpm lint        # oxlint and prettier
+```
+
+The integration and e2e tests use their own `*_test` databases, so they don't touch your development data.
+
+## Switching to Oracle
+
+Only MySQL is built and tested. The schema avoids MySQL-only types and functions, so switching to Oracle takes the following steps:
+
+1. Install the driver: `pnpm --filter @remcheck/common add oracledb`.
+2. In `backend/libs/common/src/database.ts`, set `type: 'oracle'` and pass a `serviceName`/`sid` from env in place of `database`. Remove the MySQL-only `allowPublicKeyRetrieval` option.
+3. Change `isDuplicateKey` in the same file to recognise Oracle's `ORA-00001`.
+4. Create one Oracle user (schema) per service and point the `*_DB_*` variables at them.
+5. Regenerate each service's migrations against Oracle with the TypeORM CLI, because the existing migration SQL is MySQL. Each service has one migration in `backend/apps/<service>/src/migrations`.
+
+## Project structure
+
+```
+backend/
+  apps/gateway       HTTP API, auth and role guards, Swagger
+  apps/auth          users, passwords, tokens, accounts
+  apps/employee      employees, departments, positions, schedules
+  apps/attendance    attendance, photos, holidays, overtime, corrections, reports
+  apps/seed          demo data
+  libs/contracts     message patterns and shared types (the TCP boundary)
+  libs/common        config, database, WIB time, attendance rules, errors
+  test/              end-to-end tests
+frontend/
+  src/components     custom components and shadcn/ui primitives
+  src/features       screens, grouped by area (auth, me, admin/*)
+  src/lib            API client, auth session, WIB formatting
+backend/Dockerfile   one image per service, chosen by the APP build arg
+frontend/Dockerfile  static build served by nginx
+docker/mysql         schema and user setup for MySQL
+```
