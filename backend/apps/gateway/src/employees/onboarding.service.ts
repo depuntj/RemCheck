@@ -55,9 +55,13 @@ export class OnboardingService {
     return after;
   }
 
+  /**
+   * Locks first: locking is idempotent, so if the delete then fails the employee stays
+   * listed and HR can retry, where the reverse order would hide a still-active login.
+   */
   async remove(actor: Actor, id: string) {
-    await this.rpc.send('employee', P.EMPLOYEES_DELETE, actor, { id });
     await this.rpc.send('auth', P.AUTH_LOCK_BY_EMPLOYEE, actor, { employeeId: id });
+    await this.rpc.send('employee', P.EMPLOYEES_DELETE, actor, { id });
   }
 
   private async undo(what: string, step: () => Promise<unknown>) {

@@ -58,6 +58,30 @@ describe('AttendanceDetailPage', () => {
     );
   });
 
+  it('says a corrected check-out has no photo instead of failing to load one', async () => {
+    serveSignedIn('HR_ADMIN', (url) =>
+      url.endsWith('/attendance/a1')
+        ? json(200, {
+            ...record({
+              checkOut: {
+                at: '2026-12-08T10:00:00Z',
+                photoUrl: null,
+                lat: null,
+                lng: null,
+                accuracyM: null,
+              },
+            }),
+            employee: someone,
+            revisions: [],
+          })
+        : undefined,
+    );
+    renderAt('/admin/absensi/a1');
+    const out = await screen.findByRole('region', { name: 'Pulang' });
+    expect(within(out).getByText('Tanpa foto: jam diisi lewat koreksi')).toBeInTheDocument();
+    expect(within(out).queryByText('Foto tidak bisa dimuat')).not.toBeInTheDocument();
+  });
+
   it('does not offer it on the admin’s own record', async () => {
     serveDetail({ ...someone, id: 'e1', fullName: 'Sari Wulandari' });
     expect(await screen.findByRole('heading', { name: 'Sari Wulandari' })).toBeInTheDocument();

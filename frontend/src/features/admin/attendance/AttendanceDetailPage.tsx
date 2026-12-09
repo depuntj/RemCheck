@@ -33,6 +33,14 @@ const FIELD_LABEL: Record<string, string> = {
 
 function Photo({ evidence, label }: { evidence: Evidence; label: string }) {
   const image = useAuthedImage(evidence.photoUrl);
+  if (evidence.photoUrl === null) {
+    return (
+      <p className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 text-center text-sm text-muted-foreground">
+        <ImageOff className="size-6" aria-hidden />
+        Tanpa foto: jam diisi lewat koreksi
+      </p>
+    );
+  }
   return (
     <div className="dark relative aspect-[4/5] overflow-hidden rounded-xl bg-background">
       {image.src && <img src={image.src} alt={label} className="size-full object-cover" />}

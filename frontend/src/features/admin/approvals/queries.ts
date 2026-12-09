@@ -19,7 +19,11 @@ export function useDecide() {
       note === undefined
         ? api<CorrectionDto>(`/corrections/${id}/approve`, jsonBody('POST'))
         : api<CorrectionDto>(`/corrections/${id}/reject`, jsonBody('POST', { note })),
-    // The pending-count badge shares this prefix, so it updates with the inbox.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: inboxKey }),
+    // The pending-count badge shares the inbox prefix; the approval that completes a
+    // correction rewrites the attendance record, so every attendance view refreshes too.
+    onSuccess: () =>
+      Promise.all(
+        [inboxKey, ['attendance']].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
   });
 }

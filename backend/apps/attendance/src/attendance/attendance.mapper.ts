@@ -8,13 +8,14 @@ function evidence(
   id: string,
   side: 'in' | 'out',
   at: Date,
+  photo: string | null,
   lat: string | null,
   lng: string | null,
   accuracyM: number | null,
 ): Evidence {
   return {
     at: at.toISOString(),
-    photoUrl: `/api/attendance/${id}/photos/${side}`,
+    photoUrl: photo === null ? null : `/api/attendance/${id}/photos/${side}`,
     lat: toNumber(lat),
     lng: toNumber(lng),
     accuracyM,
@@ -42,9 +43,25 @@ export function toAttendanceDto(a: Attendance, today: string): AttendanceDto {
       minWorkMinutes: a.minWorkMinutes,
       toleranceMinutes: a.toleranceMinutes,
     },
-    checkIn: evidence(a.id, 'in', a.checkInAt, a.checkInLat, a.checkInLng, a.checkInAccuracyM),
+    checkIn: evidence(
+      a.id,
+      'in',
+      a.checkInAt,
+      a.checkInPhoto,
+      a.checkInLat,
+      a.checkInLng,
+      a.checkInAccuracyM,
+    ),
     checkOut: a.checkOutAt
-      ? evidence(a.id, 'out', a.checkOutAt, a.checkOutLat, a.checkOutLng, a.checkOutAccuracyM)
+      ? evidence(
+          a.id,
+          'out',
+          a.checkOutAt,
+          a.checkOutPhoto,
+          a.checkOutLat,
+          a.checkOutLng,
+          a.checkOutAccuracyM,
+        )
       : null,
     workedMinutes: workedMinutes(a),
     hasLocation: { checkIn: a.checkInLat !== null, checkOut: a.checkOutLat !== null },

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ChangePasswordRequest, Role, SessionUser } from '@remcheck/contracts';
 import { isAdmin } from '@remcheck/contracts/roles';
 import {
@@ -38,12 +39,15 @@ export function landingFor(role: Role): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('restoring');
   const [user, setUser] = useState<SessionUser | null>(null);
+  const queryClient = useQueryClient();
 
+  // Cached queries belong to whoever was signed in; the next person must never see them.
   const signOutLocally = useCallback(() => {
+    queryClient.clear();
     setAccessToken(null);
     setUser(null);
     setStatus('signed-out');
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     const apply = (session: SessionPayload) => {
@@ -61,13 +65,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [signOutLocally]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const session = await api<SessionPayload>('/auth/login', jsonBody('POST', { email, password }));
-    setAccessToken(session.accessToken);
-    setUser(session.user);
-    setStatus('signed-in');
-    return session.user;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const session = await api<SessionPayload>(
+        '/auth/login',
+        jsonBody('POST', { email, password }),
+      );
+      queryClient.clear();
+      setAccessToken(session.accessToken);
+      setUser(session.user);
+      setStatus('signed-in');
+      return session.user;
+    },
+    [queryClient],
+  );
 
   const logout = useCallback(async () => {
     await api('/auth/logout', jsonBody('POST')).catch(() => undefined);

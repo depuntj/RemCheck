@@ -28,7 +28,7 @@ export class AccountsService {
   ) {}
 
   async list(actor: Actor, query: AccountListQuery): Promise<Page<AccountDto>> {
-    this.assertIt(actor);
+    await this.assertIt(actor);
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, query.pageSize ?? 20));
     const search = query.search?.trim();
@@ -81,14 +81,20 @@ export class AccountsService {
     return Object.fromEntries(users.map((user) => [user.id, user.role]));
   }
 
-  private assertIt(actor: Actor) {
-    if (actor.role !== 'IT_ADMIN') {
+  /**
+   * Checks the stored account, not the token's claim: a demoted or locked IT admin keeps a
+   * valid access token for up to 15 minutes and must not reset anyone's password with it.
+   */
+  private async assertIt(actor: Actor) {
+    const self =
+      actor.role === 'IT_ADMIN' ? await this.users.findOneBy({ id: actor.userId }) : null;
+    if (self?.role !== 'IT_ADMIN' || self.isLocked) {
       throw appError('FORBIDDEN', 403, 'Only IT admins can manage accounts');
     }
   }
 
   private async findOther(actor: Actor, userId: string): Promise<User> {
-    this.assertIt(actor);
+    await this.assertIt(actor);
     if (userId === actor.userId) {
       throw appError('FORBIDDEN', 403, 'You cannot change your own account here');
     }

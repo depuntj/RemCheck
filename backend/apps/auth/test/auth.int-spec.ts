@@ -8,7 +8,8 @@ import { AccountsService } from '../src/accounts/accounts.service.js';
 import { AuthModule } from '../src/auth.module.js';
 import { AuthService } from '../src/auth.service.js';
 
-const itAdmin: Actor = { userId: 'it-user', employeeId: 'it-emp', role: 'IT_ADMIN' };
+// Account management checks the stored account, so the IT admin is a real row (see beforeEach).
+const itAdmin: Actor = { userId: '', employeeId: 'it-emp', role: 'IT_ADMIN' };
 const hrAdmin: Actor = { userId: 'hr-user', employeeId: 'hr-emp', role: 'HR_ADMIN' };
 
 describe('auth service', () => {
@@ -37,6 +38,20 @@ describe('auth service', () => {
       password: 'Password123!',
       role: 'EMPLOYEE',
     });
+    await auth.createAccount(hrAdmin, {
+      employeeId: itAdmin.employeeId,
+      email: 'rizky@remcheck.test',
+      fullName: 'Rizky Pratama',
+      password: 'Password123!',
+      role: 'EMPLOYEE',
+    });
+    await db.query("UPDATE users SET role = 'IT_ADMIN' WHERE employee_id = ?", [
+      itAdmin.employeeId,
+    ]);
+    const [row] = await db.query('SELECT id FROM users WHERE employee_id = ?', [
+      itAdmin.employeeId,
+    ]);
+    itAdmin.userId = row.id;
   });
 
   it('logs in with the right password, ignoring email case', async () => {

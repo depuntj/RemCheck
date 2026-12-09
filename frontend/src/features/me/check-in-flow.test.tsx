@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { json, serveSignedIn, renderAt } from '@/test/harness';
 import { record, today } from '@/test/fixtures';
@@ -124,5 +124,24 @@ describe('check-in flow', () => {
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(confirm).toBeDisabled());
+  });
+
+  it('takes focus into the capture screen and gives it back on close', async () => {
+    serveSignedIn('EMPLOYEE', (url) =>
+      url.endsWith('/attendance/me/today') ? json(200, today()) : undefined,
+    );
+    renderAt('/absen');
+    const opener = await screen.findByRole('button', { name: 'Absen masuk' });
+    opener.focus();
+    fireEvent.click(opener);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Absen masuk' });
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    // The tab bar behind the full-screen camera is out of reach while it is open.
+    expect(screen.queryByRole('link', { name: /Riwayat/ })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Batal' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Absen masuk' })).toHaveFocus());
   });
 });

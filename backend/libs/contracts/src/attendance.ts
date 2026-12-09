@@ -20,7 +20,8 @@ export type OvertimeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface Evidence {
   at: string;
-  photoUrl: string;
+  /** Null when a correction set this time: corrections never carry a photo. */
+  photoUrl: string | null;
   lat: number | null;
   lng: number | null;
   accuracyM: number | null;

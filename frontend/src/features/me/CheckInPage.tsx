@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { Dialog } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { TodayView } from '@remcheck/contracts';
@@ -29,14 +30,9 @@ function CaptureScreen({
   const check = useCheck();
   const [located, setLocated] = useState<Located>({ status: 'pending' });
   const verb = kind === 'check-in' ? 'masuk' : 'pulang';
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !check.isPending) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [check.isPending, onClose]);
+  // Radix returns focus to a Dialog.Trigger; this screen opens from the card's button instead.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useEffect(() => () => void setTimeout(() => opener?.focus(), 0), [opener]);
 
   const send = (photo: Blob) => {
     if (located.status !== 'done') return;
@@ -62,36 +58,45 @@ function CaptureScreen({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Absen ${verb}`}
-      className="fixed inset-0 z-50 flex flex-col bg-black"
+    // Radix moves focus in, keeps it there, hides the page behind and restores focus on close.
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open && !check.isPending) onClose();
+      }}
     >
-      <CameraCapture
-        onCapture={send}
-        confirmLabel={`Kirim absen ${verb}`}
-        confirmDisabled={located.status !== 'done'}
-        confirmBusy={check.isPending}
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Batal"
-          disabled={check.isPending}
-          onClick={onClose}
-          className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 rounded-full bg-black/40 text-white hover:bg-black/60 hover:text-white"
+      <Dialog.Portal>
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-50 flex flex-col bg-black outline-none"
         >
-          <X />
-        </Button>
-        <p className="text-3xl font-bold tabular">Absen {verb}</p>
-        <LocationCapture
-          required={today.locationRequired}
-          onResult={(fix) => setLocated({ status: 'done', fix })}
-          className="mt-2"
-        />
-      </CameraCapture>
-    </div>
+          <Dialog.Title className="sr-only">Absen {verb}</Dialog.Title>
+          <CameraCapture
+            onCapture={send}
+            confirmLabel={`Kirim absen ${verb}`}
+            confirmDisabled={located.status !== 'done'}
+            confirmBusy={check.isPending}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Batal"
+              disabled={check.isPending}
+              onClick={onClose}
+              className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 rounded-full bg-black/40 text-white hover:bg-black/60 hover:text-white"
+            >
+              <X />
+            </Button>
+            <p className="text-3xl font-bold tabular">Absen {verb}</p>
+            <LocationCapture
+              required={today.locationRequired}
+              onResult={(fix) => setLocated({ status: 'done', fix })}
+              className="mt-2"
+            />
+          </CameraCapture>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
