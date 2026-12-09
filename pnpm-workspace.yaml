@@ -1,0 +1,8 @@
+packages:
+  - backend/apps/*
+  - backend/libs/*
+  - frontend
+allowBuilds:
+  '@swc/core': true
+minimumReleaseAgeExclude:
+  - mysql2@3.26.4

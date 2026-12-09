@@ -1,0 +1,27 @@
+{
+  "name": "remcheck",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev:db": "docker compose -f docker-compose.dev.yml up -d",
+    "build": "pnpm -r build",
+    "test": "vitest run --project unit",
+    "test:int": "vitest run --project int",
+    "test:e2e": "vitest run --project e2e",
+    "lint": "oxlint backend frontend && prettier --check backend frontend",
+    "format": "prettier --write backend frontend"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.16.30",
+    "@types/node": "^26.6.11",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
