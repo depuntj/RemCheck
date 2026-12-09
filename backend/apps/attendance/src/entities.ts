@@ -7,7 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import type { CorrectionStatus } from './corrections/correction-approval.js';
-import type { DayType, OvertimeStatus } from './rules/attendance-rules.js';
+import type { DayType, OvertimeStatus } from '@remcheck/contracts';
 
 abstract class Timestamped {
   @PrimaryGeneratedColumn('uuid')

@@ -1,0 +1,150 @@
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+x-db: &db
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true'
+  TZ: UTC
+
+x-tcp-healthcheck: &tcp-healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
+x-jwt: &jwt
+  JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me-before-any-real-use}
+
+x-hosts: &hosts
+  AUTH_TCP_HOST: auth
+  AUTH_TCP_PORT: 4001
+  EMPLOYEE_TCP_HOST: employee
+  EMPLOYEE_TCP_PORT: 4002
+  ATTENDANCE_TCP_HOST: attendance
+  ATTENDANCE_TCP_PORT: 4003
+
+x-auth-db: &auth-db
+  AUTH_DB_HOST: mysql
+  AUTH_DB_USER: auth_svc
+  AUTH_DB_PASSWORD: auth_pass
+  AUTH_DB_NAME: auth_db
+
+x-employee-db: &employee-db
+  EMPLOYEE_DB_HOST: mysql
+  EMPLOYEE_DB_USER: employee_svc
+  EMPLOYEE_DB_PASSWORD: employee_pass
+  EMPLOYEE_DB_NAME: employee_db
+
+x-attendance-db: &attendance-db
+  ATTENDANCE_DB_HOST: mysql
+  ATTENDANCE_DB_USER: attendance_svc
+  ATTENDANCE_DB_PASSWORD: attendance_pass
+  ATTENDANCE_DB_NAME: attendance_db
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      TZ: UTC
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h localhost -uroot -p"$$MYSQL_ROOT_PASSWORD"']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  auth:
+    <<: *service
+    build: { context: ., dockerfile: backend/Dockerfile, args: { APP: auth } }
+    environment:
+      <<: [*db, *auth-db, *jwt]
+      AUTH_TCP_PORT: 4001
+    healthcheck:
+      <<: *tcp-healthcheck
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('net').connect(4001).on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+        ]
+
+  employee:
+    <<: *service
+    build: { context: ., dockerfile: backend/Dockerfile, args: { APP: employee } }
+    environment:
+      <<: [*db, *employee-db]
+      EMPLOYEE_TCP_PORT: 4002
+    healthcheck:
+      <<: *tcp-healthcheck
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('net').connect(4002).on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+        ]
+
+  attendance:
+    <<: *service
+    build: { context: ., dockerfile: backend/Dockerfile, args: { APP: attendance } }
+    environment:
+      <<: [*db, *attendance-db, *hosts]
+      PHOTO_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
+    healthcheck:
+      <<: *tcp-healthcheck
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('net').connect(4003).on('connect', () => process.exit(0)).on('error', () => process.exit(1))",
+        ]
+
+  gateway:
+    <<: *service
+    build: { context: ., dockerfile: backend/Dockerfile, args: { APP: gateway } }
+    depends_on:
+      auth: { condition: service_healthy }
+      employee: { condition: service_healthy }
+      attendance: { condition: service_healthy }
+    environment:
+      <<: [*hosts, *jwt]
+      GATEWAY_PORT: 3000
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    healthcheck:
+      <<: *tcp-healthcheck
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+
+  seed:
+    build: { context: ., dockerfile: backend/Dockerfile, args: { APP: seed } }
+    restart: 'no'
+    depends_on:
+      auth: { condition: service_healthy }
+      employee: { condition: service_healthy }
+      attendance: { condition: service_healthy }
+    environment:
+      <<: [*db, *auth-db, *employee-db, *attendance-db]
+      PHOTO_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
+
+  web:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      gateway: { condition: service_healthy }
+    ports:
+      - '${WEB_PORT:-8080}:8080'
+
+volumes:
+  mysql-data:
+  photos:

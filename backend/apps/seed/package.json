@@ -1,0 +1,21 @@
+{
+  "name": "@remcheck/seed",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@remcheck/common": "workspace:*",
+    "@remcheck/contracts": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "mysql2": "^3.26.4",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^1.1.4"
+  }
+}

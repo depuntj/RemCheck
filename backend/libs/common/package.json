@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -13,6 +16,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@remcheck/contracts": "workspace:*",
     "mysql2": "^3.26.4",
     "typeorm": "^1.1.4"
   }

@@ -2,11 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { appError, assertAdmin, type Actor, type Dashboard } from '@remcheck/contracts';
-import { CLOCK, wibDate, type Clock } from '@remcheck/common';
+import { classifyDay, CLOCK, wibDate, type Clock } from '@remcheck/common';
 import { EmployeeDirectory } from '../peers/employee-directory.js';
 import { Attendance, Correction } from '../entities.js';
 import { HolidaysService } from '../holidays/holidays.service.js';
-import { classifyDay } from '../rules/attendance-rules.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

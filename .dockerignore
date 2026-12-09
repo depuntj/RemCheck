@@ -1,0 +1,10 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!backend
+!frontend
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+backend/test

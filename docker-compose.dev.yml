@@ -1,3 +1,6 @@
+# Its own project name, so it never replaces the full stack's mysql container.
+name: remcheck-dev
+
 services:
   mysql:
     image: mysql:8.4

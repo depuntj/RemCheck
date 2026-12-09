@@ -403,8 +403,32 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
 
+  backend/apps/seed:
+    dependencies:
+      '@remcheck/common':
+        specifier: workspace:*
+        version: link:../../libs/common
+      '@remcheck/contracts':
+        specifier: workspace:*
+        version: link:../../libs/contracts
+      bcryptjs:
+        specifier: ^3.0.3
+        version: 3.0.3
+      mysql2:
+        specifier: ^3.26.4
+        version: 3.26.4(@types/node@26.6.11)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(mysql2@3.26.4(@types/node@26.6.11))
+
   backend/libs/common:
     dependencies:
+      '@remcheck/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       mysql2:
         specifier: ^3.26.4
         version: 3.26.4(@types/node@26.6.11)

@@ -12,11 +12,18 @@ import {
   type CorrectionListQuery,
   type CorrectionRequest,
 } from '@remcheck/contracts';
-import { addDays, CLOCK, wibDate, wibMinuteOfDay, type Clock } from '@remcheck/common';
+import {
+  addDays,
+  CLOCK,
+  isLate,
+  isShortHours,
+  wibDate,
+  wibMinuteOfDay,
+  type Clock,
+} from '@remcheck/common';
 import { Attendance, AttendanceRevision, Correction } from '../entities.js';
 import { AccountDirectory } from '../peers/account-directory.js';
 import { EmployeeDirectory } from '../peers/employee-directory.js';
-import { isLate, isShortHours } from '../rules/attendance-rules.js';
 import {
   approve,
   initialState,

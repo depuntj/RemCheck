@@ -1,7 +1,6 @@
 import type { AttendanceDto, Evidence } from '@remcheck/contracts';
-import { wibMinuteOfDay } from '@remcheck/common';
+import { isMissingCheckout, wibMinuteOfDay } from '@remcheck/common';
 import type { Attendance } from '../entities.js';
-import { isMissingCheckout } from '../rules/attendance-rules.js';
 
 const toNumber = (value: string | null) => (value === null ? null : Number(value));
 

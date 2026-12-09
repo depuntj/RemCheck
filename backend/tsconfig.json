@@ -1,4 +1,12 @@
 {
   "files": [],
-  "references": [{ "path": "libs/contracts" }, { "path": "libs/common" }, { "path": "apps/auth" }]
+  "references": [
+    { "path": "libs/contracts" },
+    { "path": "libs/common" },
+    { "path": "apps/auth" },
+    { "path": "apps/employee" },
+    { "path": "apps/attendance" },
+    { "path": "apps/gateway" },
+    { "path": "apps/seed" }
+  ]
 }

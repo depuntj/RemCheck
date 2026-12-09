@@ -1,4 +1,4 @@
-import { wibDayOfWeek } from '@remcheck/common';
+import { wibDayOfWeek } from './time.js';
 import type { DayType, OvertimeStatus, Schedule } from '@remcheck/contracts';
 
 export type { DayType, OvertimeStatus, Schedule };

@@ -11,23 +11,21 @@ import {
 } from '@remcheck/contracts';
 import {
   addDays,
+  classifyDay,
   CLOCK,
   isDuplicateKey,
-  wibDate,
-  wibMinuteOfDay,
-  type Clock,
-} from '@remcheck/common';
-import { EmployeeDirectory } from '../peers/employee-directory.js';
-import { Attendance } from '../entities.js';
-import { HolidaysService } from '../holidays/holidays.service.js';
-import { PhotoStore } from '../photos/photo-store.js';
-import {
-  classifyDay,
   isLate,
   isShortHours,
   overtimeStatusFor,
+  wibDate,
+  wibMinuteOfDay,
+  type Clock,
   type DayType,
-} from '../rules/attendance-rules.js';
+} from '@remcheck/common';
+import { Attendance } from '../entities.js';
+import { HolidaysService } from '../holidays/holidays.service.js';
+import { EmployeeDirectory } from '../peers/employee-directory.js';
+import { PhotoStore } from '../photos/photo-store.js';
 import { toAttendanceDto } from './attendance.mapper.js';
 
 const MAX_HISTORY_DAYS = 92;

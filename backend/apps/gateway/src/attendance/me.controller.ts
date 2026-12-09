@@ -30,6 +30,9 @@ import {
 import { CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
+/** The part of a multer upload the gateway reads. */
+type UploadedPhoto = { buffer: Buffer; size: number };
+
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 export class CheckBody {
@@ -103,7 +106,7 @@ export class MeController {
   checkIn(
     @CurrentActor() actor: Actor,
     @Body() body: CheckBody,
-    @UploadedFile() photo: Express.Multer.File | undefined,
+    @UploadedFile() photo: UploadedPhoto | undefined,
   ) {
     return this.check(P.ATTENDANCE_CHECK_IN, actor, body, photo);
   }
@@ -115,7 +118,7 @@ export class MeController {
   checkOut(
     @CurrentActor() actor: Actor,
     @Body() body: CheckBody,
-    @UploadedFile() photo: Express.Multer.File | undefined,
+    @UploadedFile() photo: UploadedPhoto | undefined,
   ) {
     return this.check(P.ATTENDANCE_CHECK_OUT, actor, body, photo);
   }
@@ -129,7 +132,7 @@ export class MeController {
     pattern: Pattern,
     actor: Actor,
     { lat, lng, accuracyM }: CheckBody,
-    photo: Express.Multer.File | undefined,
+    photo: UploadedPhoto | undefined,
   ) {
     if (!photo?.size) {
       const body: ErrorBody = { statusCode: 400, code: 'INVALID_PHOTO', message: 'Add a photo' };
