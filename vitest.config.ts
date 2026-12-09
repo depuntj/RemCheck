@@ -16,7 +16,13 @@ const backend = (
       '@remcheck/common': fromRoot('./backend/libs/common/src/index.ts'),
     },
   },
-  test: { name, include: [include], environment: 'node', ...extra },
+  test: {
+    name,
+    include: [include],
+    environment: 'node',
+    setupFiles: [fromRoot('./backend/test/setup-env.ts')],
+    ...extra,
+  },
 });
 
 export default defineConfig({
@@ -26,10 +32,12 @@ export default defineConfig({
       backend('int', 'backend/**/test/**/*.int-spec.ts', {
         fileParallelism: false,
         testTimeout: 30_000,
+        hookTimeout: 60_000,
       }),
       backend('e2e', 'backend/test/**/*.e2e-spec.ts', {
         fileParallelism: false,
         testTimeout: 60_000,
+        hookTimeout: 120_000,
       }),
     ],
   },

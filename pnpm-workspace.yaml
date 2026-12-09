@@ -3,6 +3,7 @@ packages:
   - backend/libs/*
   - frontend
 allowBuilds:
+  '@scarf/scarf': false
   '@swc/core': true
 minimumReleaseAgeExclude:
   - mysql2@3.26.4

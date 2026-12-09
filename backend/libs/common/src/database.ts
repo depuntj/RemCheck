@@ -16,6 +16,9 @@ export function typeOrmOptions(
     password: requireEnv(`${prefix}_DB_PASSWORD`),
     database: requireEnv(`${prefix}_DB_NAME`),
     timezone: 'Z',
+    // MySQL 8.4 signs in with caching_sha2_password; without TLS the driver must fetch the
+    // server key, which is acceptable only on a private network, so it is opt-in.
+    extra: { allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true' },
     entities,
     migrations,
     migrationsRun: true,

@@ -7,6 +7,7 @@ export const P = {
   AUTH_CREATE_ACCOUNT: 'auth.createAccount',
   AUTH_DELETE_ACCOUNT_BY_EMPLOYEE: 'auth.deleteAccountByEmployee',
   AUTH_LOCK_BY_EMPLOYEE: 'auth.lockByEmployee',
+  AUTH_UPDATE_IDENTITY: 'auth.updateIdentity',
   ACCOUNTS_LIST: 'accounts.list',
   ACCOUNTS_SET_ROLE: 'accounts.setRole',
   ACCOUNTS_RESET_PASSWORD: 'accounts.resetPassword',
