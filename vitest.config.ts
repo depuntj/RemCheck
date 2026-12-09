@@ -28,6 +28,7 @@ const backend = (
 export default defineConfig({
   test: {
     projects: [
+      'frontend/vite.config.ts',
       backend('unit', 'backend/**/src/**/*.spec.ts'),
       backend('int', 'backend/**/test/**/*.int-spec.ts', {
         fileParallelism: false,

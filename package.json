@@ -9,7 +9,8 @@
   "scripts": {
     "dev:db": "docker compose -f docker-compose.dev.yml up -d",
     "build": "pnpm -r build",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project web",
+    "dev:web": "pnpm --filter @remcheck/web dev",
     "test:int": "vitest run --project int",
     "test:e2e": "vitest run --project e2e",
     "lint": "oxlint backend frontend && prettier --check backend frontend",
