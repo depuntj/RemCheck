@@ -17,7 +17,7 @@ import {
   wibMinuteOfDay,
   type Clock,
 } from '@remcheck/common';
-import { EmployeeDirectory } from '../employee-directory.js';
+import { EmployeeDirectory } from '../peers/employee-directory.js';
 import { Attendance } from '../entities.js';
 import { HolidaysService } from '../holidays/holidays.service.js';
 import { PhotoStore } from '../photos/photo-store.js';

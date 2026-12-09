@@ -5,9 +5,13 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { intEnv, requireEnv } from '@remcheck/common';
 import { AccountsController } from './accounts/accounts.controller.js';
+import { AdminAttendanceController } from './attendance/admin.controller.js';
 import { MeController } from './attendance/me.controller.js';
+import { OvertimeController } from './attendance/overtime.controller.js';
+import { AttendanceRecordsController } from './attendance/photos.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { JwtAuthGuard, RolesGuard } from './auth/guards.js';
+import { CorrectionsController } from './corrections/corrections.controller.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { OnboardingService } from './employees/onboarding.service.js';
 import { HealthController } from './health.controller.js';
@@ -48,6 +52,11 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     SchedulesController,
     HolidaysController,
     MeController,
+    // Before the records controller, so /attendance/dashboard is not read as an id.
+    AdminAttendanceController,
+    AttendanceRecordsController,
+    OvertimeController,
+    CorrectionsController,
   ],
   providers: [
     RpcClient,

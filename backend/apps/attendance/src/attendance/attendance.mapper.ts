@@ -56,5 +56,13 @@ export function toAttendanceDto(a: Attendance, today: string): AttendanceDto {
       corrected: a.isCorrected,
       overtime: a.overtimeStatus,
     },
+    overtimeReview:
+      a.overtimeReviewedBy && a.overtimeReviewedAt
+        ? {
+            reviewedBy: a.overtimeReviewedBy,
+            reviewedAt: a.overtimeReviewedAt.toISOString(),
+            note: a.overtimeNote,
+          }
+        : null,
   };
 }

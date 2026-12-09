@@ -1,6 +1,6 @@
-import { appError, type Role } from '@remcheck/contracts';
+import { appError, type CorrectionStatus, type Role } from '@remcheck/contracts';
 
-export type CorrectionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type { CorrectionStatus };
 
 export interface Approver {
   userId: string;

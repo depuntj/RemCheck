@@ -4,11 +4,27 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CLOCK, intEnv, systemClock, typeOrmOptions, type Clock } from '@remcheck/common';
 import { AttendanceController } from './attendance.controller.js';
 import { AttendanceService } from './attendance/attendance.service.js';
-import { EMPLOYEE_SERVICE, EmployeeDirectory } from './employee-directory.js';
+import { CorrectionsService } from './corrections/corrections.service.js';
 import { ENTITIES } from './entities.js';
 import { HolidaysService } from './holidays/holidays.service.js';
 import { Init1765270200000 } from './migrations/1765270200000-init.js';
+import { OvertimeService } from './overtime/overtime.service.js';
+import { AccountDirectory, AUTH_SERVICE } from './peers/account-directory.js';
+import { EMPLOYEE_SERVICE, EmployeeDirectory } from './peers/employee-directory.js';
 import { PhotoStore } from './photos/photo-store.js';
+import { AttendanceQueryService } from './reports/attendance-query.service.js';
+import { DashboardService } from './reports/dashboard.service.js';
+
+const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
+  name,
+  useFactory: () => ({
+    transport: Transport.TCP as const,
+    options: {
+      host: process.env[`${prefix}_TCP_HOST`] ?? '127.0.0.1',
+      port: intEnv(`${prefix}_TCP_PORT`, defaultPort),
+    },
+  }),
+});
 
 @Module({})
 export class AttendanceModule {
@@ -21,25 +37,22 @@ export class AttendanceModule {
         }),
         TypeOrmModule.forFeature(ENTITIES),
         ClientsModule.registerAsync([
-          {
-            name: EMPLOYEE_SERVICE,
-            useFactory: () => ({
-              transport: Transport.TCP as const,
-              options: {
-                host: process.env.EMPLOYEE_TCP_HOST ?? '127.0.0.1',
-                port: intEnv('EMPLOYEE_TCP_PORT', 4002),
-              },
-            }),
-          },
+          tcpClient(AUTH_SERVICE, 'AUTH', 4001),
+          tcpClient(EMPLOYEE_SERVICE, 'EMPLOYEE', 4002),
         ]),
       ],
       controllers: [AttendanceController],
       providers: [
         { provide: CLOCK, useValue: clock },
-        AttendanceService,
+        AccountDirectory,
         EmployeeDirectory,
-        HolidaysService,
         PhotoStore,
+        HolidaysService,
+        AttendanceService,
+        AttendanceQueryService,
+        DashboardService,
+        OvertimeService,
+        CorrectionsService,
       ],
     };
   }

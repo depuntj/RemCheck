@@ -2,15 +2,26 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   P,
+  type AttendanceListQuery,
   type CheckRequest,
+  type CorrectionDecision,
+  type CorrectionListQuery,
+  type CorrectionRequest,
+  type PhotoRef,
   type DateRange,
   type HolidayInput,
   type HolidayListQuery,
   type IdRef,
   type Msg,
+  type OvertimeListQuery,
+  type OvertimeReviewRequest,
 } from '@remcheck/contracts';
 import { AttendanceService } from './attendance/attendance.service.js';
+import { CorrectionsService } from './corrections/corrections.service.js';
 import { HolidaysService } from './holidays/holidays.service.js';
+import { OvertimeService } from './overtime/overtime.service.js';
+import { AttendanceQueryService } from './reports/attendance-query.service.js';
+import { DashboardService } from './reports/dashboard.service.js';
 
 const ok = { ok: true };
 
@@ -19,6 +30,10 @@ export class AttendanceController {
   constructor(
     private readonly attendance: AttendanceService,
     private readonly holidays: HolidaysService,
+    private readonly query: AttendanceQueryService,
+    private readonly dashboards: DashboardService,
+    private readonly overtime: OvertimeService,
+    private readonly corrections: CorrectionsService,
   ) {}
 
   @MessagePattern(P.ATTENDANCE_TODAY)
@@ -39,6 +54,71 @@ export class AttendanceController {
   @MessagePattern(P.ATTENDANCE_HISTORY)
   history(@Payload() { actor, data }: Msg<DateRange>) {
     return this.attendance.history(actor, data);
+  }
+
+  @MessagePattern(P.ATTENDANCE_LIST)
+  list(@Payload() { actor, data }: Msg<AttendanceListQuery>) {
+    return this.query.list(actor, data);
+  }
+
+  @MessagePattern(P.ATTENDANCE_EXPORT)
+  exportCsv(@Payload() { actor, data }: Msg<AttendanceListQuery>) {
+    return this.query.exportCsv(actor, data);
+  }
+
+  @MessagePattern(P.ATTENDANCE_GET)
+  get(@Payload() { actor, data }: Msg<IdRef>) {
+    return this.query.get(actor, data.id);
+  }
+
+  @MessagePattern(P.ATTENDANCE_PHOTO)
+  photo(@Payload() { actor, data }: Msg<PhotoRef>) {
+    return this.query.photo(actor, data);
+  }
+
+  @MessagePattern(P.ATTENDANCE_DASHBOARD)
+  dashboard(@Payload() { actor, data }: Msg<{ date?: string }>) {
+    return this.dashboards.summary(actor, data ?? {});
+  }
+
+  @MessagePattern(P.OVERTIME_LIST)
+  listOvertime(@Payload() { actor, data }: Msg<OvertimeListQuery>) {
+    return this.overtime.list(actor, data);
+  }
+
+  @MessagePattern(P.OVERTIME_REVIEW)
+  reviewOvertime(@Payload() { actor, data }: Msg<OvertimeReviewRequest>) {
+    return this.overtime.review(actor, data);
+  }
+
+  @MessagePattern(P.CORRECTIONS_CREATE)
+  requestCorrection(@Payload() { actor, data }: Msg<CorrectionRequest>) {
+    return this.corrections.create(actor, data);
+  }
+
+  @MessagePattern(P.CORRECTIONS_MINE)
+  myCorrections(@Payload() { actor }: Msg<unknown>) {
+    return this.corrections.mine(actor);
+  }
+
+  @MessagePattern(P.CORRECTIONS_INBOX)
+  correctionInbox(@Payload() { actor, data }: Msg<CorrectionListQuery>) {
+    return this.corrections.inbox(actor, data ?? {});
+  }
+
+  @MessagePattern(P.CORRECTIONS_PENDING_COUNT)
+  pendingCorrections(@Payload() { actor }: Msg<unknown>) {
+    return this.corrections.pendingCount(actor);
+  }
+
+  @MessagePattern(P.CORRECTIONS_APPROVE)
+  approveCorrection(@Payload() { actor, data }: Msg<CorrectionDecision>) {
+    return this.corrections.approve(actor, data);
+  }
+
+  @MessagePattern(P.CORRECTIONS_REJECT)
+  rejectCorrection(@Payload() { actor, data }: Msg<CorrectionDecision>) {
+    return this.corrections.reject(actor, data);
   }
 
   @MessagePattern(P.HOLIDAYS_LIST)
