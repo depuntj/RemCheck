@@ -38,6 +38,25 @@ export function formatWibDate(value: string): string {
   return `${part(parts, 'weekday')}, ${part(parts, 'day')} ${part(parts, 'month')} ${part(parts, 'year')}`;
 }
 
+const shortDate = new Intl.DateTimeFormat('id-ID', {
+  timeZone: ZONE,
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "9 Des, 10.00": compact WIB date and time for timelines and tables. */
+export function formatWibShort(iso: string): string {
+  return `${shortDate.format(new Date(iso))}, ${formatWibTime(iso)}`;
+}
+
+/** "3 j 20 m" for durations of work. */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h === 0) return `${m} m`;
+  return m === 0 ? `${h} j` : `${h} j ${m} m`;
+}
+
 export function minutesToHHmm(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;

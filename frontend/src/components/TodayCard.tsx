@@ -1,0 +1,138 @@
+import { LoaderCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { TodayView } from '@remcheck/contracts';
+import { latestOnTimeStart } from '@remcheck/contracts/schedule';
+import { Button } from '@/components/ui/button';
+import { StatusBadge } from '@/components/StatusBadge';
+import { formatDuration, formatWibDate, formatWibTime, minutesToHHmm } from '@/lib/wib';
+
+export type TodayAction = 'check-in' | 'check-out';
+
+const clock = (minutes: number) => minutesToHHmm(minutes).replace(':', '.');
+
+const minutesBetween = (from: string, to: Date) =>
+  Math.max(0, Math.floor((to.getTime() - new Date(from).getTime()) / 60_000));
+
+function useMinuteClock(fixed?: Date): Date {
+  const [now, setNow] = useState(() => fixed ?? new Date());
+  useEffect(() => {
+    if (fixed) return;
+    const timer = window.setInterval(() => setNow(new Date()), 10_000);
+    return () => window.clearInterval(timer);
+  }, [fixed]);
+  return fixed ?? now;
+}
+
+/** Minute of the WIB day for an instant. */
+function wibMinute(iso: string): number {
+  const [h, m] = formatWibTime(iso).split('.').map(Number);
+  return h * 60 + m;
+}
+
+export function TodayCard({
+  today,
+  onAction,
+  now: fixedNow,
+  busy = false,
+}: {
+  today: TodayView;
+  onAction(action: TodayAction): void;
+  /** Pins the clock; the card ticks on its own when omitted. */
+  now?: Date;
+  busy?: boolean;
+}) {
+  const now = useMinuteClock(fixedNow);
+  const { schedule, record, state } = today;
+  const windowLabel = `${clock(schedule.windowStart)}–${clock(schedule.windowEnd)}`;
+  const isDayOff = today.dayType !== 'WORKDAY';
+  const action: TodayAction | null =
+    state === 'NOT_STARTED' ? 'check-in' : state === 'CHECKED_IN' ? 'check-out' : null;
+
+  return (
+    <section
+      aria-label="Absensi hari ini"
+      className="dark flex flex-1 flex-col bg-background px-6 pt-8 pb-6 text-foreground"
+    >
+      <header>
+        <p className="font-semibold">{formatWibDate(today.workDate)}</p>
+        <p className="mt-1 text-sm text-muted-foreground tabular">
+          {today.scheduleName ?? 'Jadwal khusus'} · {windowLabel}
+        </p>
+      </header>
+
+      <div className="mt-auto pt-12">
+        <p className="flex items-baseline gap-2">
+          <time
+            dateTime={now.toISOString()}
+            className="text-7xl font-bold tracking-tight tabular sm:text-8xl"
+          >
+            {formatWibTime(now.toISOString())}
+          </time>
+          <span className="text-lg font-semibold text-muted-foreground">WIB</span>
+        </p>
+
+        <div className="mt-4 space-y-1.5 text-base">
+          {state === 'NOT_STARTED' && (
+            <>
+              <p className="font-semibold">Belum absen masuk</p>
+              {!isDayOff && (
+                <p className="text-muted-foreground tabular">
+                  Paling lambat masuk {clock(latestOnTimeStart(schedule))} agar tepat waktu.
+                </p>
+              )}
+            </>
+          )}
+
+          {record && (
+            <>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold tabular">
+                <span>Masuk {formatWibTime(record.checkIn.at)}</span>
+                {record.checkOut && <span>Pulang {formatWibTime(record.checkOut.at)}</span>}
+              </p>
+              {state === 'CHECKED_IN' ? (
+                <p className="text-muted-foreground tabular">
+                  <span className="text-foreground">
+                    {formatDuration(minutesBetween(record.checkIn.at, now))} bekerja
+                  </span>
+                  {!isDayOff && (
+                    <>
+                      {' · '}boleh pulang mulai{' '}
+                      {clock(
+                        Math.max(wibMinute(record.checkIn.at), schedule.windowStart) +
+                          schedule.minWorkMinutes,
+                      )}
+                    </>
+                  )}
+                </p>
+              ) : (
+                <p className="text-muted-foreground tabular">
+                  {formatDuration(record.workedMinutes ?? 0)} bekerja
+                </p>
+              )}
+              <StatusBadge status={record.status} dayType={today.dayType} className="pt-1" />
+            </>
+          )}
+
+          {isDayOff && (
+            <p className="pt-1 text-sm text-overtime">
+              Hari ini {today.dayType === 'HOLIDAY' ? 'hari libur' : 'akhir pekan'}. Absensi
+              dihitung sebagai lembur dan ditinjau HR.
+            </p>
+          )}
+        </div>
+
+        {action && (
+          <Button
+            size="xl"
+            className="mt-8 w-full"
+            disabled={busy}
+            onClick={() => onAction(action)}
+          >
+            {busy && <LoaderCircle className="animate-spin" aria-hidden />}
+            {action === 'check-in' ? 'Absen masuk' : 'Absen pulang'}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
