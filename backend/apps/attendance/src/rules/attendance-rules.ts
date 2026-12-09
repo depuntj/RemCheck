@@ -1,11 +1,7 @@
 import { wibDayOfWeek } from '@remcheck/common';
-import type { Schedule } from '@remcheck/contracts';
+import type { DayType, OvertimeStatus, Schedule } from '@remcheck/contracts';
 
-export type { Schedule };
-
-export type DayType = 'WORKDAY' | 'WEEKEND' | 'HOLIDAY';
-
-export type OvertimeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type { DayType, OvertimeStatus, Schedule };
 
 export function classifyDay(workDate: string, holidayDates: ReadonlySet<string>): DayType {
   if (holidayDates.has(workDate)) return 'HOLIDAY';

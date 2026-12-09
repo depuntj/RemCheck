@@ -5,12 +5,14 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { intEnv, requireEnv } from '@remcheck/common';
 import { AccountsController } from './accounts/accounts.controller.js';
+import { MeController } from './attendance/me.controller.js';
 import { AuthController } from './auth/auth.controller.js';
 import { JwtAuthGuard, RolesGuard } from './auth/guards.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { OnboardingService } from './employees/onboarding.service.js';
 import { HealthController } from './health.controller.js';
 import { DepartmentsController } from './master-data/departments.controller.js';
+import { HolidaysController } from './master-data/holidays.controller.js';
 import { PositionsController } from './master-data/positions.controller.js';
 import { SchedulesController } from './master-data/schedules.controller.js';
 import { ATTENDANCE_SERVICE, AUTH_SERVICE, EMPLOYEE_SERVICE, RpcClient } from './rpc/rpc-client.js';
@@ -44,6 +46,8 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     DepartmentsController,
     PositionsController,
     SchedulesController,
+    HolidaysController,
+    MeController,
   ],
   providers: [
     RpcClient,

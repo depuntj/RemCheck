@@ -9,7 +9,7 @@ describe('gateway auth', () => {
   });
 
   afterAll(async () => {
-    await stack.close();
+    await stack?.close();
   });
 
   beforeEach(async () => {

@@ -32,7 +32,7 @@ describe('gateway employees and master data', () => {
   });
 
   afterAll(async () => {
-    await stack.close();
+    await stack?.close();
   });
 
   beforeEach(async () => {

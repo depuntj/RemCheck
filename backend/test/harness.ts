@@ -1,11 +1,15 @@
 import 'reflect-metadata';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import type { INestApplication, INestMicroservice, Type } from '@nestjs/common';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { DynamicModule, INestApplication, INestMicroservice, Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Transport } from '@nestjs/microservices';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type { Actor, Role } from '@remcheck/contracts';
+import { AttendanceModule } from '../apps/attendance/src/attendance.module.js';
 import { AuthModule } from '../apps/auth/src/auth.module.js';
 import { AuthService } from '../apps/auth/src/auth.service.js';
 import { EmployeeModule } from '../apps/employee/src/employee.module.js';
@@ -26,7 +30,10 @@ function freePort(): Promise<number> {
   });
 }
 
-async function startService(module: Type, envPrefix: string): Promise<INestMicroservice> {
+async function startService(
+  module: Type | DynamicModule,
+  envPrefix: string,
+): Promise<INestMicroservice> {
   const port = await freePort();
   process.env[`${envPrefix}_TCP_HOST`] = '127.0.0.1';
   process.env[`${envPrefix}_TCP_PORT`] = String(port);
@@ -34,6 +41,7 @@ async function startService(module: Type, envPrefix: string): Promise<INestMicro
     transport: Transport.TCP,
     options: { host: '127.0.0.1', port },
     logger: false,
+    abortOnError: false,
   });
   await service.listen();
   return service;
@@ -48,7 +56,10 @@ async function clearTables(db: DataSource): Promise<void> {
 export interface Stack {
   http: INestApplication;
   api: () => ReturnType<typeof request.agent>;
-  services: Record<'auth' | 'employee', INestMicroservice>;
+  services: Record<'auth' | 'employee' | 'attendance', INestMicroservice>;
+  photoDir: string;
+  /** Pins the attendance clock; null returns to real time. */
+  setNow(iso: string | null): void;
   reset(): Promise<void>;
   createUser(user: {
     email: string;
@@ -64,11 +75,16 @@ export interface Stack {
 }
 
 export async function bootStack(): Promise<Stack> {
+  const photoDir = await mkdtemp(join(tmpdir(), 'remcheck-photos-'));
+  process.env.PHOTO_DIR = photoDir;
+  let now: Date | null = null;
+  const clock = () => now ?? new Date();
   const services = {
     auth: await startService(AuthModule, 'AUTH'),
     employee: await startService(EmployeeModule, 'EMPLOYEE'),
+    attendance: await startService(AttendanceModule.register({ clock }), 'ATTENDANCE'),
   };
-  const http = await NestFactory.create(GatewayModule, { logger: false });
+  const http = await NestFactory.create(GatewayModule, { logger: false, abortOnError: false });
   configureApp(http);
   await http.init();
   // Rate limits key on client IP; a fresh IP per test keeps their budgets apart.
@@ -80,7 +96,13 @@ export async function bootStack(): Promise<Stack> {
     http,
     api,
     services,
+    photoDir,
+    setNow(iso) {
+      now = iso === null ? null : new Date(iso);
+    },
     async reset() {
+      now = null;
+      await rm(join(photoDir, 'photos'), { recursive: true, force: true });
       for (const service of Object.values(services)) await clearTables(service.get(DataSource));
       client += 1;
       clientIp = `10.0.${Math.floor(client / 250)}.${(client % 250) + 1}`;
@@ -99,6 +121,7 @@ export async function bootStack(): Promise<Stack> {
     async close() {
       await http.close();
       for (const service of Object.values(services)) await service.close();
+      await rm(photoDir, { recursive: true, force: true });
     },
   };
   return stack;

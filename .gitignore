@@ -3,4 +3,4 @@ dist/
 coverage/
 *.tsbuildinfo
 .env
-photos/
+/photos/
