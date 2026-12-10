@@ -3,7 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { intEnv, requireEnv } from '@remcheck/common';
+import { intEnv, jwtSecret } from '@remcheck/common';
 import { AccountsController } from './accounts/accounts.controller.js';
 import { AdminAttendanceController } from './attendance/admin.controller.js';
 import { AuditGuard, AuditInterceptor, AuditTrail } from './audit/audit.js';
@@ -44,7 +44,7 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
       tcpClient(EMPLOYEE_SERVICE, 'EMPLOYEE', 4002),
       tcpClient(ATTENDANCE_SERVICE, 'ATTENDANCE', 4003),
     ]),
-    JwtModule.registerAsync({ useFactory: () => ({ secret: requireEnv('JWT_SECRET') }) }),
+    JwtModule.registerAsync({ useFactory: () => ({ secret: jwtSecret() }) }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
   ],
   controllers: [

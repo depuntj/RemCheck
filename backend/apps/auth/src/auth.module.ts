@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CLOCK, requireEnv, systemClock, typeOrmOptions } from '@remcheck/common';
+import { CLOCK, jwtSecret, systemClock, typeOrmOptions } from '@remcheck/common';
 import { AccountsService } from './accounts/accounts.service.js';
 import { AuditLog } from './audit/audit-log.entity.js';
 import { AuditService } from './audit/audit.service.js';
@@ -26,7 +26,7 @@ import { User } from './users/user.entity.js';
     TypeOrmModule.forFeature([User, RefreshToken, AuditLog]),
     JwtModule.registerAsync({
       useFactory: () => ({
-        secret: requireEnv('JWT_SECRET'),
+        secret: jwtSecret(),
         signOptions: { expiresIn: '15m' },
       }),
     }),

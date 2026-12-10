@@ -29,7 +29,7 @@ import {
   type RosterEntry,
   type RosterQuery,
 } from '@remcheck/contracts';
-import { isDuplicateKey, wibDate, wibToUtc } from '@remcheck/common';
+import { containing, isDuplicateKey, wibDate, wibToUtc } from '@remcheck/common';
 import { Department, Employee, Position, WorkSchedule } from '../entities.js';
 import { customScheduleOf, resolveSchedule, validateSchedule } from './effective-schedule.js';
 
@@ -70,9 +70,9 @@ export class EmployeesService {
     const search = query.search?.trim();
     const where = search
       ? [
-          { ...base, fullName: Like(`%${search}%`) },
-          { ...base, employeeNumber: Like(`%${search}%`) },
-          { ...base, email: Like(`%${search.toLowerCase()}%`) },
+          { ...base, fullName: Like(containing(search)) },
+          { ...base, employeeNumber: Like(containing(search)) },
+          { ...base, email: Like(containing(search.toLowerCase())) },
         ]
       : base;
     const [rows, total] = await this.employees.findAndCount({

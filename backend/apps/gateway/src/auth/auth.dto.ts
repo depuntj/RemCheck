@@ -3,6 +3,8 @@ import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { ROLES, type Role } from '@remcheck/contracts';
 
 export const MIN_PASSWORD_LENGTH = 8;
+/** bcrypt reads 72 bytes at most; the auth service checks the byte count itself. */
+export const MAX_PASSWORD_LENGTH = 72;
 
 export class LoginDto {
   @ApiProperty({ example: 'hr1@remcheck.test' })
@@ -25,7 +27,7 @@ export class ChangePasswordDto {
   @ApiProperty({ minLength: MIN_PASSWORD_LENGTH })
   @IsString()
   @MinLength(MIN_PASSWORD_LENGTH)
-  @MaxLength(200)
+  @MaxLength(MAX_PASSWORD_LENGTH)
   newPassword: string;
 }
 
@@ -39,6 +41,6 @@ export class ResetPasswordDto {
   @ApiProperty({ minLength: MIN_PASSWORD_LENGTH })
   @IsString()
   @MinLength(MIN_PASSWORD_LENGTH)
-  @MaxLength(200)
+  @MaxLength(MAX_PASSWORD_LENGTH)
   password: string;
 }

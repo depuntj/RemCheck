@@ -13,6 +13,7 @@ import {
   type SetRoleRequest,
   type UserRef,
 } from '@remcheck/contracts';
+import { containing } from '@remcheck/common';
 import { hashPassword } from '../passwords.js';
 import { TokenService } from '../tokens/token.service.js';
 import { assertItAdmin } from '../users/it-admin.js';
@@ -34,7 +35,7 @@ export class AccountsService {
     const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, query.pageSize ?? 20));
     const search = query.search?.trim();
     const where = search
-      ? [{ fullName: Like(`%${search}%`) }, { email: Like(`%${search.toLowerCase()}%`) }]
+      ? [{ fullName: Like(containing(search)) }, { email: Like(containing(search.toLowerCase())) }]
       : {};
     const [users, total] = await this.users.findAndCount({
       where,

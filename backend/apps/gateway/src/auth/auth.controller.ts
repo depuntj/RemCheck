@@ -6,7 +6,7 @@ import { P, type Actor, type Session, type SessionUser } from '@remcheck/contrac
 import { Audit } from '../audit/audit.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 import { ChangePasswordDto, LoginDto } from './auth.dto.js';
-import { CurrentActor, Public } from './decorators.js';
+import { CurrentActor, DuringPasswordChange, Public } from './decorators.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
 const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -69,6 +69,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @DuringPasswordChange()
   @Get('me')
   me(@CurrentActor() actor: Actor) {
     return this.rpc.send<SessionUser>('auth', P.AUTH_ME, actor);
@@ -76,10 +77,16 @@ export class AuthController {
 
   @ApiBearerAuth()
   @Audit('auth.changePassword')
+  @DuringPasswordChange()
   @Post('change-password')
-  @HttpCode(204)
-  async changePassword(@CurrentActor() actor: Actor, @Body() body: ChangePasswordDto) {
-    await this.rpc.send('auth', P.AUTH_CHANGE_PASSWORD, actor, body);
+  @HttpCode(200)
+  async changePassword(
+    @CurrentActor() actor: Actor,
+    @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.rpc.send<Session>('auth', P.AUTH_CHANGE_PASSWORD, actor, body);
+    return this.respond(session, res);
   }
 
   private respond({ accessToken, refreshToken, user }: Session, res: Response) {

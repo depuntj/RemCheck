@@ -15,7 +15,7 @@ import type {
   AuditRecordInput,
   Page,
 } from '@remcheck/contracts';
-import { addDays, wibToUtc } from '@remcheck/common';
+import { addDays, containing, wibToUtc } from '@remcheck/common';
 import { assertItAdmin } from '../users/it-admin.js';
 import { User } from '../users/user.entity.js';
 import { AuditLog } from './audit-log.entity.js';
@@ -81,6 +81,16 @@ export class AuditService {
     );
   }
 
+  /** Wrong-password sign-ins for this email since `since`, from any address. */
+  failedSignInsSince(email: string, since: Date): Promise<number> {
+    return this.logs.countBy({
+      action: 'auth.login',
+      actorEmail: email,
+      errorCode: 'INVALID_CREDENTIALS',
+      at: MoreThanOrEqual(since),
+    });
+  }
+
   async list(actor: Actor, query: AuditListQuery): Promise<Page<AuditEntryDto>> {
     await assertItAdmin(this.users, actor, 'Only IT admins can read the audit log');
     const page = Math.max(1, query.page ?? 1);
@@ -94,8 +104,8 @@ export class AuditService {
     const search = query.search?.trim();
     const where = search
       ? [
-          { ...filters, actorName: Like(`%${search}%`) },
-          { ...filters, actorEmail: Like(`%${search.toLowerCase()}%`) },
+          { ...filters, actorName: Like(containing(search)) },
+          { ...filters, actorEmail: Like(containing(search.toLowerCase())) },
         ]
       : filters;
     const [logs, total] = await this.logs.findAndCount({

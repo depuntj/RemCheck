@@ -27,6 +27,7 @@ export class TokenService {
       sub: user.id,
       employeeId: user.employeeId,
       role: user.role,
+      ...(user.mustChangePassword ? { mustChangePassword: true } : {}),
     };
     const refreshToken = randomBytes(32).toString('base64url');
     await this.tokens.insert({

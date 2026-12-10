@@ -66,6 +66,55 @@ describe('gateway auth', () => {
     expect(res.body).toMatchObject({ statusCode: 401, code: 'INVALID_CREDENTIALS' });
   });
 
+  it('allows nothing but the password change while a temporary password is in use', async () => {
+    await stack.createUser({ email: 'new@remcheck.test', mustChangePassword: true });
+    const login = await stack
+      .api()
+      .post('/api/auth/login')
+      .send({ email: 'new@remcheck.test', password: 'Password123!' })
+      .expect(200);
+    expect(login.body.user.mustChangePassword).toBe(true);
+    const token = login.body.accessToken as string;
+    const blocked = await stack
+      .api()
+      .get('/api/holidays')
+      .auth(token, { type: 'bearer' })
+      .expect(403);
+    expect(blocked.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
+    await stack.api().get('/api/auth/me').auth(token, { type: 'bearer' }).expect(200);
+
+    const changed = await stack
+      .api()
+      .post('/api/auth/change-password')
+      .auth(token, { type: 'bearer' })
+      .send({ currentPassword: 'Password123!', newPassword: 'Ganti-Baru-123' })
+      .expect(200);
+    expect(changed.body.user.mustChangePassword).toBe(false);
+    expect(String(changed.headers['set-cookie'])).toMatch(/refresh_token=/);
+    await stack
+      .api()
+      .get('/api/holidays')
+      .auth(changed.body.accessToken, { type: 'bearer' })
+      .expect(200);
+    // The session that knew the old password is over.
+    await stack
+      .api()
+      .post('/api/auth/refresh')
+      .set('Cookie', login.headers['set-cookie'])
+      .expect(401);
+  });
+
+  it('refuses a new password longer than bcrypt can read', async () => {
+    const token = await stack.login('hr@remcheck.test');
+    const res = await stack
+      .api()
+      .post('/api/auth/change-password')
+      .auth(token, { type: 'bearer' })
+      .send({ currentPassword: 'Password123!', newPassword: 'é'.repeat(40) })
+      .expect(400);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+
   it('requires a token on protected routes', async () => {
     const res = await stack.api().get('/api/auth/me').expect(401);
     expect(res.body.code).toBe('UNAUTHORIZED');
@@ -81,6 +130,25 @@ describe('gateway auth', () => {
     const token = await stack.login('hr@remcheck.test');
     const res = await stack.api().get('/api/accounts').auth(token, { type: 'bearer' }).expect(403);
     expect(res.body.code).toBe('FORBIDDEN');
+  });
+
+  it('pauses an account after repeated wrong passwords, from any address', async () => {
+    const attempt = (n: number, password: string) =>
+      stack
+        .api()
+        .set('X-Forwarded-For', `198.51.100.${n}`)
+        .post('/api/auth/login')
+        .send({ email: 'staff@remcheck.test', password });
+    for (let n = 1; n <= 10; n += 1) await attempt(n, 'wrong-guess').expect(401);
+    const res = await attempt(11, 'Password123!').expect(429);
+    expect(res.body.code).toBe('RATE_LIMITED');
+    // Another account is not affected.
+    await stack
+      .api()
+      .set('X-Forwarded-For', '198.51.100.12')
+      .post('/api/auth/login')
+      .send({ email: 'hr@remcheck.test', password: 'Password123!' })
+      .expect(200);
   });
 
   it('rejects unknown body fields', async () => {

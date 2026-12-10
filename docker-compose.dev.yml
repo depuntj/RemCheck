@@ -8,7 +8,8 @@ services:
       MYSQL_ROOT_PASSWORD: root
       TZ: UTC
     ports:
-      - '3307:3306'
+      # Loopback only: the dev root password is public, so the LAN must not reach it.
+      - '127.0.0.1:3307:3306'
     volumes:
       - mysql-dev-data:/var/lib/mysql
       - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

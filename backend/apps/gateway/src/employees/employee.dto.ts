@@ -23,7 +23,7 @@ import {
   type Role,
   type ScheduleMode,
 } from '@remcheck/contracts';
-import { MIN_PASSWORD_LENGTH } from '../auth/auth.dto.js';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../auth/auth.dto.js';
 import { PageQueryDto } from '../http/query.dto.js';
 import { ScheduleBody } from '../master-data/master-data.dto.js';
 
@@ -99,7 +99,7 @@ export class CreateEmployeeBody extends EmployeeBody {
   })
   @IsString()
   @MinLength(MIN_PASSWORD_LENGTH)
-  @MaxLength(200)
+  @MaxLength(MAX_PASSWORD_LENGTH)
   password: string;
 
   @ApiPropertyOptional({ enum: ROLES, default: 'EMPLOYEE' })

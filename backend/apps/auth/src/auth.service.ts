@@ -15,21 +15,37 @@ import {
   type UpdateIdentityRequest,
 } from '@remcheck/contracts';
 import { CLOCK, isDuplicateKey, type Clock } from '@remcheck/common';
+import { AuditService } from './audit/audit.service.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { TokenService } from './tokens/token.service.js';
 import { User } from './users/user.entity.js';
 import { normalizeEmail, toSessionUser } from './users/user.mapper.js';
+
+/** The per-address rate limit cannot stop guesses spread over many addresses; this can. */
+const MAX_FAILED_SIGN_INS = 10;
+const FAILED_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly tokens: TokenService,
+    private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async login({ email, password }: LoginRequest): Promise<Session> {
-    const user = await this.users.findOneBy({ email: normalizeEmail(email) });
+    const address = normalizeEmail(email);
+    const since = new Date(this.clock().getTime() - FAILED_SIGN_IN_WINDOW_MS);
+    // Checked before the password, so a paused account reveals nothing about a guess.
+    if ((await this.audit.failedSignInsSince(address, since)) >= MAX_FAILED_SIGN_INS) {
+      throw appError(
+        'RATE_LIMITED',
+        429,
+        'Too many wrong passwords for this account; try again in 15 minutes',
+      );
+    }
+    const user = await this.users.findOneBy({ email: address });
     const valid = await verifyPassword(password, user?.passwordHash);
     if (!user || !valid) {
       throw appError('INVALID_CREDENTIALS', 401, 'Email or password is incorrect');
@@ -57,7 +73,11 @@ export class AuthService {
     return toSessionUser(await this.findUser(actor.userId));
   }
 
-  async changePassword(actor: Actor, request: ChangePasswordRequest): Promise<void> {
+  /**
+   * Ends every session, this one included, and starts a fresh one: a device that knew the
+   * old password must not stay signed in, and the new token no longer asks for a change.
+   */
+  async changePassword(actor: Actor, request: ChangePasswordRequest): Promise<Session> {
     const user = await this.findUser(actor.userId);
     if (!(await verifyPassword(request.currentPassword, user.passwordHash))) {
       throw appError('INVALID_CREDENTIALS', 401, 'Current password is incorrect');
@@ -65,6 +85,8 @@ export class AuthService {
     user.passwordHash = await hashPassword(request.newPassword);
     user.mustChangePassword = false;
     await this.users.save(user);
+    await this.tokens.revokeAllFor(user.id);
+    return { ...(await this.tokens.issue(user)), user: toSessionUser(user) };
   }
 
   async createAccount(actor: Actor, request: CreateAccountRequest): Promise<{ userId: string }> {

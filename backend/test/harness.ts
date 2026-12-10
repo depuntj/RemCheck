@@ -66,6 +66,8 @@ export interface Stack {
     role?: Role;
     employeeId?: string;
     password?: string;
+    /** Off by default: these stand in for accounts already in use, like the seeded ones. */
+    mustChangePassword?: boolean;
   }): Promise<{
     userId: string;
     employeeId: string;
@@ -107,16 +109,34 @@ export async function bootStack(): Promise<Stack> {
       client += 1;
       clientIp = `10.0.${Math.floor(client / 250)}.${(client % 250) + 1}`;
     },
-    async createUser({ email, role = 'EMPLOYEE', employeeId, password = 'Password123!' }) {
+    async createUser({
+      email,
+      role = 'EMPLOYEE',
+      employeeId,
+      password = 'Password123!',
+      mustChangePassword = false,
+    }) {
       const id = employeeId ?? crypto.randomUUID();
       const { userId } = await services.auth
         .get(AuthService)
         .createAccount(systemActor, { employeeId: id, email, fullName: email, password, role });
+      if (!mustChangePassword) {
+        await services.auth
+          .get(DataSource)
+          .query('UPDATE users SET must_change_password = 0 WHERE id = ?', [userId]);
+      }
       return { userId, employeeId: id };
     },
     async login(email, password = 'Password123!') {
       const res = await api().post('/api/auth/login').send({ email, password }).expect(200);
-      return res.body.accessToken as string;
+      if (!res.body.user.mustChangePassword) return res.body.accessToken as string;
+      // A first sign-in must replace the temporary password before anything else works.
+      const changed = await api()
+        .post('/api/auth/change-password')
+        .auth(res.body.accessToken, { type: 'bearer' })
+        .send({ currentPassword: password, newPassword: password })
+        .expect(200);
+      return changed.body.accessToken as string;
     },
     async close() {
       await http.close();

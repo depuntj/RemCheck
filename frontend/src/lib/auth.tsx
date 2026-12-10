@@ -85,9 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOutLocally();
   }, [signOutLocally]);
 
+  // The server ends every session on a password change and answers with a fresh one.
   const changePassword = useCallback(async (request: ChangePasswordRequest) => {
-    await api('/auth/change-password', jsonBody('POST', request));
-    setUser(await api<SessionUser>('/auth/me'));
+    const session = await api<SessionPayload>('/auth/change-password', jsonBody('POST', request));
+    setAccessToken(session.accessToken);
+    setUser(session.user);
   }, []);
 
   const value = useMemo(

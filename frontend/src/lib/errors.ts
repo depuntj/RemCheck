@@ -29,6 +29,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ON_LEAVE: 'Kamu sedang cuti hari ini, jadi absen ditutup.',
   LEAVE_OVERLAP: 'Sudah ada pengajuan cuti di sebagian tanggal ini.',
   LEAVE_QUOTA_EXCEEDED: 'Sisa cuti tahunan tidak cukup untuk tanggal ini.',
+  PASSWORD_CHANGE_REQUIRED: 'Ganti kata sandi sementaramu dulu sebelum melanjutkan.',
 };
 
 export function messageFor(code: string): string {

@@ -14,6 +14,8 @@ export interface AccessTokenPayload {
   sub: string;
   employeeId: string;
   role: Role;
+  /** Set while a temporary password is still in use: only the password change is allowed. */
+  mustChangePassword?: true;
 }
 
 export interface LoginRequest {

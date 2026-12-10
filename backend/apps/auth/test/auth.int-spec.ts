@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Actor } from '@remcheck/contracts';
 import { errorCodeOf } from '../../../test/rpc.js';
 import { AccountsService } from '../src/accounts/accounts.service.js';
+import { AuditService } from '../src/audit/audit.service.js';
 import { AuthModule } from '../src/auth.module.js';
 import { AuthService } from '../src/auth.service.js';
 
@@ -15,12 +16,14 @@ const hrAdmin: Actor = { userId: 'hr-user', employeeId: 'hr-emp', role: 'HR_ADMI
 describe('auth service', () => {
   let auth: AuthService;
   let accounts: AccountsService;
+  let audit: AuditService;
   let db: DataSource;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AuthModule] }).compile();
     auth = moduleRef.get(AuthService);
     accounts = moduleRef.get(AccountsService);
+    audit = moduleRef.get(AuditService);
     db = moduleRef.get(DataSource);
   });
 
@@ -29,6 +32,7 @@ describe('auth service', () => {
   });
 
   beforeEach(async () => {
+    await db.query('DELETE FROM audit_logs');
     await db.query('DELETE FROM refresh_tokens');
     await db.query('DELETE FROM users');
     await auth.createAccount(hrAdmin, {
@@ -72,6 +76,32 @@ describe('auth service', () => {
     expect(await errorCodeOf(auth.login({ email: 'ghost@remcheck.test', password: 'x' }))).toBe(
       'INVALID_CREDENTIALS',
     );
+  });
+
+  it('pauses sign-in for an account after ten recent wrong passwords', async () => {
+    const failure = {
+      action: 'auth.login' as const,
+      userId: null,
+      email: 'budi@remcheck.test',
+      targetId: null,
+      targetLabel: null,
+      outcome: 'REJECTED' as const,
+      statusCode: 401,
+      errorCode: 'INVALID_CREDENTIALS',
+      reason: null,
+      ip: null,
+    };
+    for (let i = 0; i < 9; i += 1) await audit.record(failure);
+    await expect(
+      auth.login({ email: 'budi@remcheck.test', password: 'Password123!' }),
+    ).resolves.toBeTruthy();
+    await audit.record(failure);
+    expect(
+      await errorCodeOf(auth.login({ email: 'budi@remcheck.test', password: 'Password123!' })),
+    ).toBe('RATE_LIMITED');
+    await expect(
+      auth.login({ email: 'rizky@remcheck.test', password: 'Password123!' }),
+    ).resolves.toBeTruthy();
   });
 
   it('rejects a locked account', async () => {
@@ -127,12 +157,44 @@ describe('auth service', () => {
         auth.changePassword(actor, { currentPassword: 'wrong', newPassword: 'NewPass123!' }),
       ),
     ).toBe('INVALID_CREDENTIALS');
-    await auth.changePassword(actor, {
+    const changed = await auth.changePassword(actor, {
       currentPassword: 'Password123!',
       newPassword: 'NewPass123!',
     });
+    expect(changed.user.mustChangePassword).toBe(false);
     const again = await auth.login({ email: 'budi@remcheck.test', password: 'NewPass123!' });
     expect(again.user.mustChangePassword).toBe(false);
+  });
+
+  it('marks the token until the forced change is done', async () => {
+    const claims = (token: string) =>
+      JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as Record<
+        string,
+        unknown
+      >;
+    const session = await auth.login({ email: 'budi@remcheck.test', password: 'Password123!' });
+    expect(claims(session.accessToken).mustChangePassword).toBe(true);
+    const changed = await auth.changePassword(
+      { userId: session.user.userId, employeeId: 'emp-1', role: 'EMPLOYEE' },
+      { currentPassword: 'Password123!', newPassword: 'NewPass123!' },
+    );
+    expect(claims(changed.accessToken).mustChangePassword).toBeUndefined();
+  });
+
+  it('signs out every other session when the password changes', async () => {
+    const phone = await auth.login({ email: 'budi@remcheck.test', password: 'Password123!' });
+    const laptop = await auth.login({ email: 'budi@remcheck.test', password: 'Password123!' });
+    const changed = await auth.changePassword(
+      { userId: phone.user.userId, employeeId: 'emp-1', role: 'EMPLOYEE' },
+      { currentPassword: 'Password123!', newPassword: 'NewPass123!' },
+    );
+    // The new session first: replaying a revoked token afterwards ends every session by design.
+    await expect(auth.refresh({ refreshToken: changed.refreshToken })).resolves.toBeTruthy();
+    for (const old of [phone, laptop]) {
+      expect(await errorCodeOf(auth.refresh({ refreshToken: old.refreshToken }))).toBe(
+        'UNAUTHORIZED',
+      );
+    }
   });
 
   it('refuses a duplicate email', async () => {

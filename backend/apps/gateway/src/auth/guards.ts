@@ -2,15 +2,15 @@ import { HttpException, Injectable, type CanActivate, type ExecutionContext } fr
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import type { AccessTokenPayload, ErrorBody, Role } from '@remcheck/contracts';
-import { IS_PUBLIC, ROLES, type ActorRequest } from './decorators.js';
+import type { AccessTokenPayload, ErrorBody, ErrorCode, Role } from '@remcheck/contracts';
+import { DURING_PASSWORD_CHANGE, IS_PUBLIC, ROLES, type ActorRequest } from './decorators.js';
 
-function deny(statusCode: 401 | 403, message: string): HttpException {
-  const body: ErrorBody = {
-    statusCode,
-    code: statusCode === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN',
-    message,
-  };
+function deny(
+  statusCode: 401 | 403,
+  message: string,
+  code: ErrorCode = statusCode === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN',
+): HttpException {
+  const body: ErrorBody = { statusCode, code, message };
   return new HttpException(body, statusCode);
 }
 
@@ -30,13 +30,21 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request & ActorRequest>();
     const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
     if (scheme !== 'Bearer' || !token) throw deny(401, 'Please sign in');
+    let payload: AccessTokenPayload;
     try {
-      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token);
-      request.actor = { userId: payload.sub, employeeId: payload.employeeId, role: payload.role };
-      return true;
+      payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, { algorithms: ['HS256'] });
     } catch {
       throw deny(401, 'Session expired, please sign in again');
     }
+    request.actor = { userId: payload.sub, employeeId: payload.employeeId, role: payload.role };
+    const duringChange = this.reflector.getAllAndOverride<boolean>(DURING_PASSWORD_CHANGE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (payload.mustChangePassword && !duringChange) {
+      throw deny(403, 'Change your temporary password first', 'PASSWORD_CHANGE_REQUIRED');
+    }
+    return true;
   }
 }
 

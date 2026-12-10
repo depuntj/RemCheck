@@ -36,7 +36,16 @@ export interface Org {
 export async function signIn(stack: Stack, email: string, password = PASSWORD) {
   const res = await stack.api().post('/api/auth/login').send({ email, password });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
-  return { userId: res.body.user.userId as string, token: res.body.accessToken as string };
+  const userId = res.body.user.userId as string;
+  if (!res.body.user.mustChangePassword) return { userId, token: res.body.accessToken as string };
+  // A first sign-in must replace the temporary password before anything else works.
+  const changed = await stack
+    .api()
+    .post('/api/auth/change-password')
+    .auth(res.body.accessToken, { type: 'bearer' })
+    .send({ currentPassword: password, newPassword: password });
+  expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+  return { userId, token: changed.body.accessToken as string };
 }
 
 /** An HR admin and an IT admin, one department and position, and a default schedule. */

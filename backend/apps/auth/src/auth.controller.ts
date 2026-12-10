@@ -51,9 +51,8 @@ export class AuthController {
   }
 
   @MessagePattern(P.AUTH_CHANGE_PASSWORD)
-  async changePassword(@Payload() { actor, data }: Msg<ChangePasswordRequest>) {
-    await this.auth.changePassword(actor, data);
-    return { ok: true };
+  changePassword(@Payload() { actor, data }: Msg<ChangePasswordRequest>) {
+    return this.auth.changePassword(actor, data);
   }
 
   @MessagePattern(P.AUTH_CREATE_ACCOUNT)

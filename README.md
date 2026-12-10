@@ -221,6 +221,15 @@ The gateway does the recording, so no feature can forget it:
 
 Admins are employees too. Nobody approves or reviews their own attendance.
 
+## Before a real deployment
+
+The compose file is set up so the demo starts with one command, which means some values are public. Change these first:
+
+- `JWT_SECRET`: without it, compose falls back to a demo key written in this repository, and anyone who knows a key can sign tokens as any user. The services warn at every start while the demo key is in use, and refuse a key shorter than 32 characters. Generate one with `openssl rand -base64 48` and put it in `.env`.
+- `MYSQL_ROOT_PASSWORD` and the three service passwords in `docker/mysql/init.sql` and `docker-compose.yml`.
+- `COOKIE_SECURE=true` once the site is served over HTTPS, so the refresh cookie is never sent in clear text.
+- The seeded demo accounts all share `Password123!`. Start from an empty database, or lock or reset them.
+
 ## Development
 
 Requirements: Node 22.12+ and pnpm.
@@ -228,7 +237,7 @@ Requirements: Node 22.12+ and pnpm.
 ```sh
 pnpm install
 pnpm dev:db                  # MySQL in Docker on port 3307, with the three schemas and users
-cp .env.example .env
+cp .env.example .env         # then set JWT_SECRET, e.g. to the output of: openssl rand -base64 48
 pnpm build
 ```
 

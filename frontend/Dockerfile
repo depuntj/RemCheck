@@ -13,4 +13,5 @@ RUN pnpm --filter @remcheck/web exec tsc -b ../backend/libs/contracts && pnpm --
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /repo/frontend/dist /usr/share/nginx/html

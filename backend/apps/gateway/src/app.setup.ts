@@ -7,6 +7,7 @@ export function configureApp(app: INestApplication): void {
   const express = app as NestExpressApplication;
   // Runs behind nginx in Docker; needed so rate limiting sees the client IP.
   express.set('trust proxy', 1);
+  express.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use(cookieParser());
   app.useGlobalPipes(

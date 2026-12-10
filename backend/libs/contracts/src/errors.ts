@@ -27,7 +27,8 @@ export type ErrorCode =
   | 'SAME_PERSON_BOTH_SIDES'
   | 'ON_LEAVE'
   | 'LEAVE_OVERLAP'
-  | 'LEAVE_QUOTA_EXCEEDED';
+  | 'LEAVE_QUOTA_EXCEEDED'
+  | 'PASSWORD_CHANGE_REQUIRED';
 
 export interface ErrorBody {
   statusCode: number;
