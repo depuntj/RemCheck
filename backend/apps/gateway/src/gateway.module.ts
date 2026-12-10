@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { intEnv, requireEnv } from '@remcheck/common';
 import { AccountsController } from './accounts/accounts.controller.js';
 import { AdminAttendanceController } from './attendance/admin.controller.js';
+import { AuditGuard, AuditInterceptor, AuditTrail } from './audit/audit.js';
+import { AuditLogsController } from './audit/audit-logs.controller.js';
 import { MeController } from './attendance/me.controller.js';
 import { OvertimeController } from './attendance/overtime.controller.js';
 import { AttendanceRecordsController } from './attendance/photos.controller.js';
@@ -15,6 +17,7 @@ import { CorrectionsController } from './corrections/corrections.controller.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { OnboardingService } from './employees/onboarding.service.js';
 import { HealthController } from './health.controller.js';
+import { HttpErrorFilter } from './http/http-error.filter.js';
 import { LeaveController } from './leave/leave.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { DepartmentsController } from './master-data/departments.controller.js';
@@ -61,13 +64,19 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     OvertimeController,
     CorrectionsController,
     LeaveController,
+    AuditLogsController,
   ],
   providers: [
     RpcClient,
     OnboardingService,
+    AuditTrail,
+    // First, so a request refused by any later guard still knows what it was for.
+    { provide: APP_GUARD, useClass: AuditGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    { provide: APP_FILTER, useClass: HttpErrorFilter },
   ],
 })
 export class GatewayModule {}

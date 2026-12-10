@@ -27,6 +27,7 @@ import {
   type Pattern,
   type TodayView,
 } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
@@ -99,6 +100,7 @@ export class MeController {
     return this.rpc.send<TodayView>('attendance', P.ATTENDANCE_TODAY, actor);
   }
 
+  @Audit('attendance.checkIn')
   @Post('check-in')
   @ApiConsumes('multipart/form-data')
   @ApiBody(checkSchema)
@@ -111,6 +113,7 @@ export class MeController {
     return this.check(P.ATTENDANCE_CHECK_IN, actor, body, photo);
   }
 
+  @Audit('attendance.checkOut')
   @Post('check-out')
   @ApiConsumes('multipart/form-data')
   @ApiBody(checkSchema)

@@ -14,6 +14,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  ScrollText,
   Users,
   BriefcaseBusiness,
   type LucideIcon,
@@ -65,6 +66,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
       { to: '/admin/jadwal', label: 'Jadwal kerja', icon: CalendarClock },
       { to: '/admin/hari-libur', label: 'Hari libur', icon: CalendarX2 },
       { to: '/admin/akun', label: 'Akun', icon: KeyRound, roles: ['IT_ADMIN'] },
+      { to: '/admin/log-audit', label: 'Log audit', icon: ScrollText, roles: ['IT_ADMIN'] },
     ],
   },
 ];

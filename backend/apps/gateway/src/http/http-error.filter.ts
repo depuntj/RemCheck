@@ -1,12 +1,15 @@
 import {
   Catch,
   HttpException,
+  Injectable,
   Logger,
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { isErrorBody, type ErrorBody, type ErrorCode } from '@remcheck/contracts';
+import { AuditTrail } from '../audit/audit.js';
+import type { AuditedRequest } from '../audit/audit-entry.js';
 
 const CODE_BY_STATUS: Record<number, ErrorCode> = {
   400: 'VALIDATION',
@@ -36,13 +39,22 @@ function normalize(exception: unknown): ErrorBody {
   return body;
 }
 
+/** Also records refused audited requests, including those a guard turned away. */
 @Catch()
+@Injectable()
 export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger('HttpError');
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  constructor(private readonly trail: AuditTrail) {}
+
+  async catch(exception: unknown, host: ArgumentsHost) {
     const body = normalize(exception);
     if (body.statusCode >= 500) this.logger.error(exception);
-    host.switchToHttp().getResponse<Response>().status(body.statusCode).json(body);
+    const http = host.switchToHttp();
+    await this.trail.write(http.getRequest<Request & AuditedRequest>(), {
+      statusCode: body.statusCode,
+      error: body,
+    });
+    http.getResponse<Response>().status(body.statusCode).json(body);
   }
 }

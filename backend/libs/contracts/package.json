@@ -15,6 +15,10 @@
       "types": "./dist/roles.d.ts",
       "default": "./dist/roles.js"
     },
+    "./audit": {
+      "types": "./dist/audit.d.ts",
+      "default": "./dist/audit.js"
+    },
     "./schedule": {
       "types": "./dist/schedule.d.ts",
       "default": "./dist/schedule.js"

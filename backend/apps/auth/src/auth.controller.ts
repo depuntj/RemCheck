@@ -3,6 +3,8 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   P,
   type AccountListQuery,
+  type AuditListQuery,
+  type AuditRecordInput,
   type ChangePasswordRequest,
   type CreateAccountRequest,
   type EmployeeRef,
@@ -16,6 +18,7 @@ import {
   type UserRef,
 } from '@remcheck/contracts';
 import { AccountsService } from './accounts/accounts.service.js';
+import { AuditService } from './audit/audit.service.js';
 import { AuthService } from './auth.service.js';
 
 @Controller()
@@ -23,6 +26,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly accounts: AccountsService,
+    private readonly audit: AuditService,
   ) {}
 
   @MessagePattern(P.AUTH_LOGIN)
@@ -104,5 +108,17 @@ export class AuthController {
   @MessagePattern(P.ACCOUNTS_ROLES_OF)
   rolesOf(@Payload() { data }: Msg<RolesOfRequest>) {
     return this.accounts.rolesOf(data);
+  }
+
+  /** Sent by the gateway itself, with no actor: a sign-in is recorded before there is one. */
+  @MessagePattern(P.AUDIT_RECORD)
+  async record(@Payload() input: AuditRecordInput) {
+    await this.audit.record(input);
+    return { ok: true };
+  }
+
+  @MessagePattern(P.AUDIT_LIST)
+  auditList(@Payload() { actor, data }: Msg<AuditListQuery>) {
+    return this.audit.list(actor, data);
   }
 }

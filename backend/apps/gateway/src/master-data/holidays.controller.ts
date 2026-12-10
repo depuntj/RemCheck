@@ -25,6 +25,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { P, type Actor, type HolidayDto } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
@@ -71,12 +72,14 @@ export class HolidaysController {
   }
 
   @AdminOnly()
+  @Audit('holiday.create')
   @Post()
   create(@CurrentActor() actor: Actor, @Body() body: HolidayBody) {
     return this.rpc.send<HolidayDto>('attendance', P.HOLIDAYS_CREATE, actor, body);
   }
 
   @AdminOnly()
+  @Audit('holiday.update')
   @Patch(':id')
   update(
     @CurrentActor() actor: Actor,
@@ -87,6 +90,7 @@ export class HolidaysController {
   }
 
   @AdminOnly()
+  @Audit('holiday.delete')
   @Delete(':id')
   @HttpCode(204)
   async remove(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {

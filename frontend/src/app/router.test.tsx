@@ -36,6 +36,22 @@ describe('routing', () => {
     expect(within(nav).getByRole('link', { name: 'Data karyawan' })).toBeInTheDocument();
   });
 
+  it('keeps the audit log from HR admins, in the nav and by route', async () => {
+    serveSignedIn('HR_ADMIN');
+    const router = renderAt('/admin/log-audit');
+    await settlesAt(router, '/admin');
+    const nav = await screen.findByRole('navigation', { name: 'Menu admin' });
+    expect(within(nav).queryByRole('link', { name: 'Log audit' })).not.toBeInTheDocument();
+  });
+
+  it('opens the audit log for IT admins', async () => {
+    serveSignedIn('IT_ADMIN');
+    const router = renderAt('/admin/log-audit');
+    await settlesAt(router, '/admin/log-audit');
+    const nav = await screen.findByRole('navigation', { name: 'Menu admin' });
+    expect(within(nav).getByRole('link', { name: 'Log audit' })).toBeInTheDocument();
+  });
+
   it('shows accounts and the pending corrections badge to IT admins', async () => {
     serveSignedIn('IT_ADMIN');
     const router = renderAt('/admin/akun');

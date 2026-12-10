@@ -9,6 +9,7 @@ import {
   type OvertimeStatus,
   type Page,
 } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { PageQueryDto } from '../http/query.dto.js';
 import { RpcClient } from '../rpc/rpc-client.js';
@@ -47,6 +48,7 @@ export class OvertimeController {
     return this.rpc.send<Page<AttendanceRow>>('attendance', P.OVERTIME_LIST, actor, query);
   }
 
+  @Audit('overtime.review')
   @Post(':attendanceId/review')
   review(
     @CurrentActor() actor: Actor,

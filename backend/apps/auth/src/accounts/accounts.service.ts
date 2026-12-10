@@ -15,6 +15,7 @@ import {
 } from '@remcheck/contracts';
 import { hashPassword } from '../passwords.js';
 import { TokenService } from '../tokens/token.service.js';
+import { assertItAdmin } from '../users/it-admin.js';
 import { User } from '../users/user.entity.js';
 import { toAccountDto } from '../users/user.mapper.js';
 
@@ -81,16 +82,8 @@ export class AccountsService {
     return Object.fromEntries(users.map((user) => [user.id, user.role]));
   }
 
-  /**
-   * Checks the stored account, not the token's claim: a demoted or locked IT admin keeps a
-   * valid access token for up to 15 minutes and must not reset anyone's password with it.
-   */
-  private async assertIt(actor: Actor) {
-    const self =
-      actor.role === 'IT_ADMIN' ? await this.users.findOneBy({ id: actor.userId }) : null;
-    if (self?.role !== 'IT_ADMIN' || self.isLocked) {
-      throw appError('FORBIDDEN', 403, 'Only IT admins can manage accounts');
-    }
+  private assertIt(actor: Actor) {
+    return assertItAdmin(this.users, actor, 'Only IT admins can manage accounts');
   }
 
   private async findOther(actor: Actor, userId: string): Promise<User> {

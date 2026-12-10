@@ -14,6 +14,8 @@ export const P = {
   ACCOUNTS_LOCK: 'accounts.lock',
   ACCOUNTS_UNLOCK: 'accounts.unlock',
   ACCOUNTS_ROLES_OF: 'accounts.rolesOf',
+  AUDIT_RECORD: 'audit.record',
+  AUDIT_LIST: 'audit.list',
 
   DEPARTMENTS_LIST: 'departments.list',
   DEPARTMENTS_CREATE: 'departments.create',

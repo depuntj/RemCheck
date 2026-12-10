@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { P, type Actor, type EmployeeDto, type Page } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 import {
@@ -42,11 +43,13 @@ export class EmployeesController {
     return this.rpc.send<EmployeeDto>('employee', P.EMPLOYEES_GET, actor, { id });
   }
 
+  @Audit('employee.create')
   @Post()
   create(@CurrentActor() actor: Actor, @Body() body: CreateEmployeeBody) {
     return this.onboarding.create(actor, body);
   }
 
+  @Audit('employee.update')
   @Patch(':id')
   update(
     @CurrentActor() actor: Actor,
@@ -56,6 +59,7 @@ export class EmployeesController {
     return this.onboarding.update(actor, id, body);
   }
 
+  @Audit('employee.setLeaveAllowance')
   @Patch(':id/leave-allowance')
   setLeaveAllowance(
     @CurrentActor() actor: Actor,
@@ -68,6 +72,7 @@ export class EmployeesController {
     });
   }
 
+  @Audit('employee.delete')
   @Delete(':id')
   @HttpCode(204)
   async remove(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {

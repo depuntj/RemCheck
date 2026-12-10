@@ -10,6 +10,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { P, type Actor, type CorrectionDto, type CorrectionStatus } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
@@ -58,6 +59,7 @@ export class InboxQuery {
 export class CorrectionsController {
   constructor(private readonly rpc: RpcClient) {}
 
+  @Audit('correction.create')
   @Post()
   request(@CurrentActor() actor: Actor, @Body() body: CorrectionBody) {
     return this.rpc.send<CorrectionDto>('attendance', P.CORRECTIONS_CREATE, actor, body);
@@ -80,6 +82,7 @@ export class CorrectionsController {
   }
 
   @AdminOnly()
+  @Audit('correction.approve')
   @Post(':id/approve')
   @HttpCode(200)
   approve(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {
@@ -87,6 +90,7 @@ export class CorrectionsController {
   }
 
   @AdminOnly()
+  @Audit('correction.reject')
   @Post(':id/reject')
   @HttpCode(200)
   reject(

@@ -105,6 +105,7 @@ The column types are dialect-neutral:
 
 - `users`: email, bcrypt hash, role (`EMPLOYEE`, `HR_ADMIN` or `IT_ADMIN`), locked and must-change-password flags, and the linked `employee_id`.
 - `refresh_tokens`: stores token hashes only. Tokens rotate on every use and are revoked on logout, lock or delete.
+- `audit_logs`: one row per change or sign-in attempt, with the actor's name, email and role copied at the time. Rows are only ever added.
 
 **employee_db**
 
@@ -193,6 +194,16 @@ The counting is in `backend/apps/attendance/src/reports/yearly-tally.ts`.
 
 _Data karyawan_ opens one employee for HR and IT admins: the profile, the year month by month (the yearly report narrowed to that person) and any month day by day. Each day is present, on leave, alpa, a weekend or holiday, or outside the employee's time here, and a present day links to its attendance detail. The day labels come from `backend/apps/attendance/src/reports/employee-month.ts`, which follows the yearly counting.
 
+## Audit log
+
+_Log audit_ is for IT admins only. It lists every call that changes data, every sign-in attempt and every refused action, newest first: when (WIB), who, what, which record, the outcome with its reason, and the client IP. It can be filtered by date, person, action and outcome. Reads are not logged, and passwords, tokens and photos never reach the log.
+
+The gateway does the recording, so no feature can forget it:
+
+- Each changing route carries an `@Audit('<action>')` tag, or `@Audit(null)` to opt out on purpose (token refresh and sign-out). A unit test fails when a route has neither.
+- An interceptor records successes. The error filter records refusals, including those a guard turned away, such as an HR admin trying to lock an account.
+- Entries go to the auth service, which keeps them in `audit_logs`. There is no route that edits or deletes an entry, and reading them checks the stored role again, like the accounts screen.
+
 ## Roles
 
 |                                                                      | Employee | HR admin | IT admin |
@@ -205,6 +216,7 @@ _Data karyawan_ opens one employee for HR and IT admins: the profile, the year m
 | Approve the IT side of a correction                                  |          |          |    ✓     |
 | Approve or reject leave                                              |          |    ✓     |          |
 | Accounts: reset password, lock, change role                          |          |          |    ✓     |
+| Audit log                                                            |          |          |    ✓     |
 | Edit attendance directly                                             |          |          |          |
 
 Admins are employees too. Nobody approves or reviews their own attendance.
@@ -266,7 +278,7 @@ Only MySQL is built and tested. The schema avoids MySQL-only types and functions
 ```
 backend/
   apps/gateway       HTTP API, auth and role guards, Swagger
-  apps/auth          users, passwords, tokens, accounts
+  apps/auth          users, passwords, tokens, accounts, audit log
   apps/employee      employees, departments, positions, schedules
   apps/attendance    attendance, photos, holidays, overtime, corrections, leave, reports
   apps/seed          demo data

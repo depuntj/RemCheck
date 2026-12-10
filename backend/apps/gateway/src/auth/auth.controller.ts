@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { P, type Actor, type Session, type SessionUser } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 import { ChangePasswordDto, LoginDto } from './auth.dto.js';
 import { CurrentActor, Public } from './decorators.js';
@@ -26,6 +27,7 @@ export class AuthController {
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Audit('auth.login')
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: LoginDto, @Res({ passthrough: true }) res: Response) {
@@ -38,6 +40,7 @@ export class AuthController {
    * load checks, so it is answered with 204 rather than an error the browser would log.
    */
   @Public()
+  @Audit(null)
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -56,6 +59,7 @@ export class AuthController {
   }
 
   @Public()
+  @Audit(null)
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -71,6 +75,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @Audit('auth.changePassword')
   @Post('change-password')
   @HttpCode(204)
   async changePassword(@CurrentActor() actor: Actor, @Body() body: ChangePasswordDto) {

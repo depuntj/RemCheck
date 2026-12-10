@@ -18,6 +18,7 @@ import {
   type LeaveType,
   type MyLeave,
 } from '@remcheck/contracts';
+import { Audit } from '../audit/audit.js';
 import { AdminOnly, CurrentActor, Roles } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
@@ -75,6 +76,7 @@ export class LeaveQuery {
 export class LeaveController {
   constructor(private readonly rpc: RpcClient) {}
 
+  @Audit('leave.create')
   @Post()
   request(@CurrentActor() actor: Actor, @Body() body: LeaveBody) {
     return this.rpc.send<LeaveDto>('attendance', P.LEAVE_REQUEST, actor, body);
@@ -90,6 +92,7 @@ export class LeaveController {
     return this.rpc.send<{ count: number }>('attendance', P.LEAVE_PENDING_COUNT, actor);
   }
 
+  @Audit('leave.cancel')
   @Post(':id/cancel')
   @HttpCode(200)
   cancel(@CurrentActor() actor: Actor, @Param('id', ParseUUIDPipe) id: string) {
@@ -103,6 +106,7 @@ export class LeaveController {
   }
 
   @Roles('HR_ADMIN')
+  @Audit('leave.approve')
   @Post(':id/approve')
   @HttpCode(200)
   approve(
@@ -114,6 +118,7 @@ export class LeaveController {
   }
 
   @Roles('HR_ADMIN')
+  @Audit('leave.reject')
   @Post(':id/reject')
   @HttpCode(200)
   reject(

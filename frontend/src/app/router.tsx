@@ -84,6 +84,10 @@ const admin = {
     () => import('@/features/admin/accounts/AccountsPage'),
     (m) => m.AccountsPage,
   ),
+  auditLog: lazyPage(
+    () => import('@/features/admin/audit/AuditLogPage'),
+    (m) => m.AuditLogPage,
+  ),
 };
 
 export const routes: RouteObject[] = [
@@ -126,7 +130,10 @@ export const routes: RouteObject[] = [
               { path: 'hari-libur', lazy: admin.holidays },
               {
                 element: <RequireRole roles={['IT_ADMIN']} />,
-                children: [{ path: 'akun', lazy: admin.accounts }],
+                children: [
+                  { path: 'akun', lazy: admin.accounts },
+                  { path: 'log-audit', lazy: admin.auditLog },
+                ],
               },
             ],
           },
