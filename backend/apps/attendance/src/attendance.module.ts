@@ -10,6 +10,7 @@ import { HolidaysService } from './holidays/holidays.service.js';
 import { LeaveService } from './leave/leave.service.js';
 import { Init1765270200000 } from './migrations/1765270200000-init.js';
 import { Leave1765300000000 } from './migrations/1765300000000-leave.js';
+import { AnnualHolidays1765500000000 } from './migrations/1765500000000-annual-holidays.js';
 import { OvertimeService } from './overtime/overtime.service.js';
 import { AccountDirectory, AUTH_SERVICE } from './peers/account-directory.js';
 import { EMPLOYEE_SERVICE, EmployeeDirectory } from './peers/employee-directory.js';
@@ -38,7 +39,11 @@ export class AttendanceModule {
       imports: [
         TypeOrmModule.forRootAsync({
           useFactory: () =>
-            typeOrmOptions('ATTENDANCE', ENTITIES, [Init1765270200000, Leave1765300000000]),
+            typeOrmOptions('ATTENDANCE', ENTITIES, [
+              Init1765270200000,
+              Leave1765300000000,
+              AnnualHolidays1765500000000,
+            ]),
         }),
         TypeOrmModule.forFeature(ENTITIES),
         ClientsModule.registerAsync([

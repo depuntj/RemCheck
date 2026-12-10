@@ -1,14 +1,21 @@
 import type { EmployeeSummary, Schedule } from './employee.js';
 import type { LeaveOnDay } from './leave.js';
 
-/** Calendar dates are `YYYY-MM-DD` in WIB. */
+/**
+ * Calendar dates are `YYYY-MM-DD` in WIB. An annual holiday falls on the same day and month
+ * every year, so only the month and day of its `date` are kept.
+ */
 export interface HolidayInput {
   date: string;
   name: string;
+  annual?: boolean;
 }
 
 export interface HolidayDto extends HolidayInput {
   id: string;
+  /** For an annual holiday, its date in the year that was asked for. */
+  date: string;
+  annual: boolean;
 }
 
 export interface HolidayListQuery {

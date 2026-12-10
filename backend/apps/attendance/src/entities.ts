@@ -29,6 +29,9 @@ export class Holiday extends Timestamped {
 
   @Column({ length: 100 })
   name: string;
+
+  @Column({ name: 'is_annual', default: false })
+  annual: boolean;
 }
 
 @Entity('attendances')

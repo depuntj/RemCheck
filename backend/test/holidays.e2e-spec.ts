@@ -36,6 +36,43 @@ describe('gateway holidays', () => {
     expect(res.body).toEqual([expect.objectContaining({ date: '2026-12-25' })]);
   });
 
+  it('repeats an annual holiday on its day and month in every year', async () => {
+    const created = await post(it_, {
+      date: '2026-08-17',
+      name: 'Hari Kemerdekaan RI',
+      annual: true,
+    }).expect(201);
+    expect(created.body).toMatchObject({ date: '2026-08-17', annual: true });
+
+    const list = (year: number) =>
+      stack.api().get(`/api/holidays?year=${year}`).auth(staff, { type: 'bearer' }).expect(200);
+    for (const year of [2024, 2031]) {
+      expect((await list(year)).body).toEqual([
+        { id: created.body.id, date: `${year}-08-17`, name: 'Hari Kemerdekaan RI', annual: true },
+      ]);
+    }
+
+    const again = await post(it_, { date: '2030-08-17', name: 'Lagi', annual: true }).expect(409);
+    expect(again.body.code).toBe('CONFLICT');
+    // A one-off on the same date can sit beside it, for a year that observes it differently.
+    await post(it_, { date: '2027-08-17', name: 'HUT RI ke-82' }).expect(201);
+    expect((await list(2027)).body.map((h: { annual: boolean }) => h.annual)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('counts an annual holiday as a day off in past years too', async () => {
+    await post(it_, { date: '2030-12-25', name: 'Hari Raya Natal', annual: true }).expect(201);
+    // Thursday 25 December 2025, a year before the holiday was entered.
+    const res = await stack
+      .api()
+      .get('/api/attendance/dashboard?date=2025-12-25')
+      .auth(it_, { type: 'bearer' })
+      .expect(200);
+    expect(res.body.dayType).toBe('HOLIDAY');
+  });
+
   it('refuses a second holiday on the same date', async () => {
     await post(it_, { date: '2026-08-17', name: 'Hari Kemerdekaan' }).expect(201);
     const res = await post(it_, { date: '2026-08-17', name: 'Duplikat' }).expect(409);

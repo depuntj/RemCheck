@@ -42,12 +42,12 @@ describe.each(['2026-12-09', '2027-01-04', '2027-08-19'])('buildSeed(%s)', (toda
   });
 
   it('keeps records inside the last two weeks and off holidays', () => {
-    const holidays = new Set(seed.holidays.map((h) => h.date));
+    const monthDays = new Set(seed.holidays.map((h) => h.date.slice(5)));
     for (const r of records) {
-      expect(holidays.has(r.workDate), r.workDate).toBe(false);
+      expect(monthDays.has(r.workDate.slice(5)), r.workDate).toBe(false);
       expect(r.workDate < today).toBe(true);
     }
-    expect(seed.holidays.filter((h) => h.date > today).length).toBeGreaterThanOrEqual(2);
+    expect(seed.holidays.every((h) => h.isAnnual && h.date.startsWith('2000-'))).toBe(true);
   });
 
   it('pairs one applied and one pending correction with their records', () => {

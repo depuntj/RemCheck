@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestj
 import { Type } from 'class-transformer';
 import {
   IsInt,
+  IsBoolean,
   IsISO8601,
   IsOptional,
   IsString,
@@ -38,6 +39,14 @@ export class HolidayBody {
   @MinLength(2)
   @MaxLength(100)
   name: string;
+
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Repeat on this day and month every year; the year is ignored',
+  })
+  @IsOptional()
+  @IsBoolean()
+  annual?: boolean;
 }
 
 export class HolidayQuery {

@@ -63,8 +63,10 @@ export interface SeedAccount {
 
 export interface SeedHoliday {
   id: string;
+  /** Annual holidays are stored under the year 2000; only the month and day count. */
   date: string;
   name: string;
+  isAnnual: boolean;
 }
 
 export interface SeedAttendance extends Schedule {
@@ -273,7 +275,7 @@ const CUSTOM_SCHEDULE: Schedule = {
   toleranceMinutes: 10,
 };
 
-/** Fixed-date national holidays; enough for the seed to show upcoming ones. */
+/** Fixed-date national holidays, seeded as annual ones. */
 const FIXED_HOLIDAYS: [monthDay: string, name: string][] = [
   ['01-01', 'Tahun Baru Masehi'],
   ['05-01', 'Hari Buruh Internasional'],
@@ -297,14 +299,18 @@ function location(person: number, day: number) {
 
 export function buildSeed(today: string): Seed {
   const year = Number(today.slice(0, 4));
-  const holidays: SeedHoliday[] = [];
   const holidayId = idFactory(6);
-  for (const y of [year - 1, year, year + 1]) {
-    for (const [monthDay, name] of FIXED_HOLIDAYS) {
-      holidays.push({ id: holidayId(), date: `${y}-${monthDay}`, name });
-    }
-  }
-  const holidayDates = new Set(holidays.map((h) => h.date));
+  const holidays: SeedHoliday[] = FIXED_HOLIDAYS.map(([monthDay, name]) => ({
+    id: holidayId(),
+    date: `2000-${monthDay}`,
+    name,
+    isAnnual: true,
+  }));
+  const holidayDates = new Set(
+    [year - 1, year, year + 1].flatMap((y) =>
+      FIXED_HOLIDAYS.map(([monthDay]) => `${y}-${monthDay}`),
+    ),
+  );
 
   const departmentId = idFactory(1);
   const positionId = idFactory(2);
