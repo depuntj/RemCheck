@@ -86,6 +86,7 @@ async function main(): Promise<void> {
     await insert(attendance, 'attendances', seed.attendances);
     await insert(attendance, 'corrections', seed.corrections);
     await insert(attendance, 'attendance_revisions', seed.revisions);
+    await insert(attendance, 'leave_requests', seed.leave);
     console.log(
       `Seeded ${seed.employees.length} employees and ${seed.attendances.length} attendance records. ` +
         `Sign in with any @remcheck.test account and the password ${PASSWORD}.`,

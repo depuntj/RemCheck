@@ -18,6 +18,10 @@
     "./schedule": {
       "types": "./dist/schedule.d.ts",
       "default": "./dist/schedule.js"
+    },
+    "./leave": {
+      "types": "./dist/leave.d.ts",
+      "default": "./dist/leave.js"
     }
   },
   "scripts": {

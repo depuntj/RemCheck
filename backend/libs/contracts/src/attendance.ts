@@ -1,4 +1,5 @@
 import type { EmployeeSummary, Schedule } from './employee.js';
+import type { LeaveOnDay } from './leave.js';
 
 /** Calendar dates are `YYYY-MM-DD` in WIB. */
 export interface HolidayInput {
@@ -79,6 +80,8 @@ export interface TodayView {
   locationRequired: boolean;
   record: AttendanceDto | null;
   state: TodayState;
+  /** Approved leave covering today; checking in is closed while it lasts. */
+  leave: LeaveOnDay | null;
 }
 
 export interface CheckRequest {
@@ -187,6 +190,9 @@ export interface Dashboard {
   present: number;
   late: number;
   notCheckedIn: EmployeeSummary[];
+  /** On approved leave that day, so not counted as missing. */
+  onLeave: EmployeeSummary[];
   overtimePending: number;
   correctionsPending: number;
+  leavePending: number;
 }

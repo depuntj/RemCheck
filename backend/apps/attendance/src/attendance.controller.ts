@@ -12,6 +12,9 @@ import {
   type HolidayInput,
   type HolidayListQuery,
   type IdRef,
+  type LeaveDecision,
+  type LeaveListQuery,
+  type LeaveRequestInput,
   type Msg,
   type OvertimeListQuery,
   type OvertimeReviewRequest,
@@ -19,6 +22,7 @@ import {
 import { AttendanceService } from './attendance/attendance.service.js';
 import { CorrectionsService } from './corrections/corrections.service.js';
 import { HolidaysService } from './holidays/holidays.service.js';
+import { LeaveService } from './leave/leave.service.js';
 import { OvertimeService } from './overtime/overtime.service.js';
 import { AttendanceQueryService } from './reports/attendance-query.service.js';
 import { DashboardService } from './reports/dashboard.service.js';
@@ -34,6 +38,7 @@ export class AttendanceController {
     private readonly dashboards: DashboardService,
     private readonly overtime: OvertimeService,
     private readonly corrections: CorrectionsService,
+    private readonly leave: LeaveService,
   ) {}
 
   @MessagePattern(P.ATTENDANCE_TODAY)
@@ -119,6 +124,41 @@ export class AttendanceController {
   @MessagePattern(P.CORRECTIONS_REJECT)
   rejectCorrection(@Payload() { actor, data }: Msg<CorrectionDecision>) {
     return this.corrections.reject(actor, data);
+  }
+
+  @MessagePattern(P.LEAVE_REQUEST)
+  requestLeave(@Payload() { actor, data }: Msg<LeaveRequestInput>) {
+    return this.leave.request(actor, data);
+  }
+
+  @MessagePattern(P.LEAVE_MINE)
+  myLeave(@Payload() { actor }: Msg<unknown>) {
+    return this.leave.mine(actor);
+  }
+
+  @MessagePattern(P.LEAVE_LIST)
+  listLeave(@Payload() { actor, data }: Msg<LeaveListQuery>) {
+    return this.leave.list(actor, data ?? {});
+  }
+
+  @MessagePattern(P.LEAVE_PENDING_COUNT)
+  pendingLeave(@Payload() { actor }: Msg<unknown>) {
+    return this.leave.pendingCount(actor);
+  }
+
+  @MessagePattern(P.LEAVE_APPROVE)
+  approveLeave(@Payload() { actor, data }: Msg<LeaveDecision>) {
+    return this.leave.approve(actor, data);
+  }
+
+  @MessagePattern(P.LEAVE_REJECT)
+  rejectLeave(@Payload() { actor, data }: Msg<LeaveDecision>) {
+    return this.leave.reject(actor, data);
+  }
+
+  @MessagePattern(P.LEAVE_CANCEL)
+  cancelLeave(@Payload() { actor, data }: Msg<IdRef>) {
+    return this.leave.cancel(actor, data);
   }
 
   @MessagePattern(P.HOLIDAYS_LIST)

@@ -15,6 +15,7 @@ import { CorrectionsController } from './corrections/corrections.controller.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { OnboardingService } from './employees/onboarding.service.js';
 import { HealthController } from './health.controller.js';
+import { LeaveController } from './leave/leave.controller.js';
 import { DepartmentsController } from './master-data/departments.controller.js';
 import { HolidaysController } from './master-data/holidays.controller.js';
 import { PositionsController } from './master-data/positions.controller.js';
@@ -57,6 +58,7 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     AttendanceRecordsController,
     OvertimeController,
     CorrectionsController,
+    LeaveController,
   ],
   providers: [
     RpcClient,

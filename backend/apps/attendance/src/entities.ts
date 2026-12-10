@@ -7,7 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import type { CorrectionStatus } from './corrections/correction-approval.js';
-import type { DayType, OvertimeStatus } from '@remcheck/contracts';
+import type { DayType, LeaveStatus, LeaveType, OvertimeStatus } from '@remcheck/contracts';
 
 abstract class Timestamped {
   @PrimaryGeneratedColumn('uuid')
@@ -178,4 +178,40 @@ export class AttendanceRevision {
   changedAt: Date;
 }
 
-export const ENTITIES = [Holiday, Attendance, Correction, AttendanceRevision];
+@Entity('leave_requests')
+@Index(['employeeId', 'startDate'])
+@Index(['status'])
+export class LeaveRequest extends Timestamped {
+  @Column({ name: 'employee_id', length: 36 })
+  employeeId: string;
+
+  @Column({ type: 'varchar', length: 10 })
+  type: LeaveType;
+
+  @Column({ name: 'start_date', type: 'date' })
+  startDate: string;
+
+  @Column({ name: 'end_date', type: 'date' })
+  endDate: string;
+
+  /** Working days in the range when it was requested; a holiday added later does not refund it. */
+  @Column({ type: 'smallint' })
+  days: number;
+
+  @Column({ length: 500 })
+  reason: string;
+
+  @Column({ type: 'varchar', length: 10 })
+  status: LeaveStatus;
+
+  @Column({ name: 'decided_by', type: 'varchar', length: 36, nullable: true })
+  decidedBy: string | null;
+
+  @Column({ name: 'decided_at', type: 'timestamp', nullable: true })
+  decidedAt: Date | null;
+
+  @Column({ name: 'decision_note', type: 'varchar', length: 500, nullable: true })
+  decisionNote: string | null;
+}
+
+export const ENTITIES = [Holiday, Attendance, Correction, AttendanceRevision, LeaveRequest];

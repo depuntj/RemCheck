@@ -24,6 +24,7 @@ import {
 } from '@remcheck/common';
 import { Attendance } from '../entities.js';
 import { HolidaysService } from '../holidays/holidays.service.js';
+import { LeaveService } from '../leave/leave.service.js';
 import { EmployeeDirectory } from '../peers/employee-directory.js';
 import { PhotoStore } from '../photos/photo-store.js';
 import { toAttendanceDto } from './attendance.mapper.js';
@@ -60,14 +61,16 @@ export class AttendanceService {
     private readonly directory: EmployeeDirectory,
     private readonly holidays: HolidaysService,
     private readonly photos: PhotoStore,
+    private readonly leave: LeaveService,
   ) {}
 
   async today(actor: Actor): Promise<TodayView> {
     const workDate = wibDate(this.clock());
-    const [effective, dayType, record] = await Promise.all([
+    const [effective, dayType, record, leave] = await Promise.all([
       this.directory.effectiveSchedule(actor, actor.employeeId),
       this.dayTypeOf(workDate),
       this.attendances.findOneBy({ employeeId: actor.employeeId, workDate }),
+      this.leave.approvedOn([actor.employeeId], workDate),
     ]);
     return {
       workDate,
@@ -77,6 +80,7 @@ export class AttendanceService {
       locationRequired: effective.locationRequired,
       record: record ? toAttendanceDto(record, workDate) : null,
       state: !record ? 'NOT_STARTED' : record.checkOutAt ? 'DONE' : 'CHECKED_IN',
+      leave: leave.get(actor.employeeId) ?? null,
     };
   }
 
@@ -86,10 +90,14 @@ export class AttendanceService {
     const location = locationOf(request);
     const now = this.clock();
     const workDate = wibDate(now);
-    const [{ schedule, locationRequired }, dayType] = await Promise.all([
+    const [{ schedule, locationRequired }, dayType, leave] = await Promise.all([
       this.directory.effectiveSchedule(actor, actor.employeeId),
       this.dayTypeOf(workDate),
+      this.leave.approvedOn([actor.employeeId], workDate),
     ]);
+    if (leave.size) {
+      throw appError('ON_LEAVE', 409, 'You are on approved leave today, so check-in is closed');
+    }
     if (locationRequired && !location) {
       throw appError('LOCATION_REQUIRED', 422, 'Turn on location to check in');
     }

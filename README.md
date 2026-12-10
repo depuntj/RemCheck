@@ -1,6 +1,6 @@
 # RemCheck
 
-RemCheck (remote check-in) is a work-from-home attendance system. Employees check in and out from their phone with a selfie and their location, and the server records the time. HR and IT admins maintain employee master data and see the attendance: photos, a map, late and short-hours flags, overtime on days off, and a CSV export. Recorded attendance can't be edited directly. A wrong record is fixed only through a correction request that one HR admin and one IT admin, two different people, both approve, and every change leaves a revision trail.
+RemCheck (remote check-in) is a work-from-home attendance system. Employees check in and out from their phone with a selfie and their location, and the server records the time. HR and IT admins maintain employee master data and see the attendance: photos, a map, late and short-hours flags, overtime on days off, and a CSV export. Recorded attendance can't be edited directly. A wrong record is fixed only through a correction request that one HR admin and one IT admin, two different people, both approve, and every change leaves a revision trail. Employees request leave from the app, and only HR approves it.
 
 The backend is NestJS microservices behind an HTTP gateway, on MySQL. The frontend is React with Tailwind and shadcn/ui. The UI copy is in Bahasa Indonesia; the code, API and commits are in English.
 
@@ -30,7 +30,7 @@ Every seeded account uses the password **`Password123!`**.
 | `eka@remcheck.test`    | Eka Putri      | Employee | part-time schedule                       |
 | `hendra@remcheck.test` | Hendra Wijaya  | Employee | custom schedule                          |
 
-There are 17 people in all; the rest are listed in `backend/apps/seed/src/data.ts`. The seed covers two weeks of attendance: on-time, late, short-hours and missing check-out days, weekend overtime, one corrected record and one pending correction. It also includes upcoming holidays.
+There are 17 people in all; the rest are listed in `backend/apps/seed/src/data.ts`. The seed covers two weeks of attendance: on-time, late, short-hours and missing check-out days, weekend overtime, one corrected record and one pending correction. It also includes upcoming holidays and three leave requests: one approved and running today, one waiting for HR and one rejected.
 
 ### Stopping
 
@@ -122,6 +122,7 @@ The column types are dialect-neutral:
 - `holidays`.
 - `corrections`: the proposed times, the reason, each side's approval or the rejection, and when it was applied.
 - `attendance_revisions`: one row per field a correction changed, with the old and new values.
+- `leave_requests`: the type, the date range, the working days it covers, the reason, and HR's decision.
 
 ## Attendance rules
 
@@ -164,14 +165,29 @@ Corrections enforce a two-person rule:
 
 A record can have only one open correction at a time. The state machine is in `backend/apps/attendance/src/corrections/correction-approval.ts`.
 
+## Leave
+
+Employees request leave from _Cuti_. There are three types: _cuti tahunan_ (annual), _sakit_ (sick) and _izin_ (personal).
+
+- **Days**: a request counts working days only. Weekends and holidays in the range are skipped, and a range with no working day is refused.
+- **Allowance**: annual leave has 12 working days a year. Approved and waiting requests both count against it, so the balance can't be spent twice. Sick and personal leave don't use it.
+- **Limits**: a request stays inside one calendar year, covers at most 31 days, and may start up to 30 days back so sick leave can be filed afterwards. It may not overlap the employee's other waiting or approved leave, or a day they already checked in.
+- **Decision**: only HR admins approve or reject, never their own leave. A rejection needs a note. IT admins can see the requests but not decide them.
+- **Effect**: on a day of approved leave check-in is closed, the dashboard lists the employee under _Sedang cuti_ instead of _Belum absen masuk_, and the check-in screen says so.
+- **Withdrawing**: the employee can withdraw a waiting request, or approved leave that hasn't started yet. Once leave has started it stands.
+
+The rules are in `backend/apps/attendance/src/leave/leave-rules.ts`.
+
 ## Roles
 
 |                                                                      | Employee | HR admin | IT admin |
 | -------------------------------------------------------------------- | :------: | :------: | :------: |
 | Check in and out, see own history, request a correction              |    ✓     |    ✓     |    ✓     |
+| Request and withdraw own leave                                       |    ✓     |    ✓     |    ✓     |
 | Employees and master data CRUD, view all attendance, review overtime |          |    ✓     |    ✓     |
 | Approve the HR side of a correction                                  |          |    ✓     |          |
 | Approve the IT side of a correction                                  |          |          |    ✓     |
+| Approve or reject leave                                              |          |    ✓     |          |
 | Accounts: reset password, lock, change role                          |          |          |    ✓     |
 | Edit attendance directly                                             |          |          |          |
 
@@ -236,7 +252,7 @@ backend/
   apps/gateway       HTTP API, auth and role guards, Swagger
   apps/auth          users, passwords, tokens, accounts
   apps/employee      employees, departments, positions, schedules
-  apps/attendance    attendance, photos, holidays, overtime, corrections, reports
+  apps/attendance    attendance, photos, holidays, overtime, corrections, leave, reports
   apps/seed          demo data
   libs/contracts     message patterns and shared types (the TCP boundary)
   libs/common        config, database, WIB time, attendance rules, errors

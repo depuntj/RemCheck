@@ -1,6 +1,8 @@
 import type {
   CorrectionStatus,
   DayType,
+  LeaveStatus,
+  LeaveType,
   OvertimeStatus,
   Role,
   Schedule,
@@ -113,6 +115,21 @@ export interface SeedRevision {
   changedAt: Date;
 }
 
+export interface SeedLeave {
+  id: string;
+  employeeId: string;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  decidedBy: string | null;
+  decidedAt: Date | null;
+  decisionNote: string | null;
+  createdAt: Date;
+}
+
 export interface Seed {
   departments: SeedDepartment[];
   positions: SeedPosition[];
@@ -123,6 +140,7 @@ export interface Seed {
   attendances: SeedAttendance[];
   corrections: SeedCorrection[];
   revisions: SeedRevision[];
+  leave: SeedLeave[];
 }
 
 const HISTORY_DAYS = 14;
@@ -502,6 +520,55 @@ export function buildSeed(today: string): Seed {
     createdAt: wibToUtc(recentWorkday(0), 8 * 60 + 15),
   });
 
+  const leaveId = idFactory(11);
+  const workingDaysIn = (start: string, end: string) => {
+    let count = 0;
+    for (let day = start; day <= end; day = addDays(day, 1)) {
+      if (classifyDay(day, holidayDates) === 'WORKDAY') count += 1;
+    }
+    return count;
+  };
+  const workdayFrom = (start: string) => {
+    let day = start;
+    while (classifyDay(day, holidayDates) !== 'WORKDAY') day = addDays(day, 1);
+    return day;
+  };
+  const leaveFor = (
+    person: number,
+    type: LeaveType,
+    startDate: string,
+    endDate: string,
+    reason: string,
+    decision: { status: LeaveStatus; note?: string } = { status: 'PENDING' },
+  ): SeedLeave => ({
+    id: leaveId(),
+    employeeId: employees[person].id,
+    type,
+    startDate,
+    endDate,
+    days: workingDaysIn(startDate, endDate),
+    reason,
+    status: decision.status,
+    decidedBy: decision.status === 'PENDING' ? null : userOf('hr1@remcheck.test'),
+    // Requested and decided in the past, whatever the dates of the leave itself.
+    decidedAt: decision.status === 'PENDING' ? null : wibToUtc(addDays(today, -2), 10 * 60),
+    decisionNote: decision.note ?? null,
+    createdAt: wibToUtc(addDays(today, -3), 9 * 60),
+  });
+  // Today's leave has no attendance behind it: the seed writes none for today.
+  const passportDay = workdayFrom(addDays(today, 3));
+  const leave = [
+    leaveFor(9, 'ANNUAL', today, addDays(today, 4), 'Mengantar orang tua berobat ke Solo', {
+      status: 'APPROVED',
+      note: 'Semoga lekas sehat',
+    }),
+    leaveFor(4, 'ANNUAL', addDays(today, 7), addDays(today, 11), 'Liburan keluarga akhir tahun'),
+    leaveFor(7, 'PERSONAL', passportDay, passportDay, 'Mengurus perpanjangan paspor', {
+      status: 'REJECTED',
+      note: 'Bertepatan dengan rilis kampanye; mohon ajukan tanggal lain',
+    }),
+  ];
+
   return {
     departments,
     positions,
@@ -512,5 +579,6 @@ export function buildSeed(today: string): Seed {
     attendances,
     corrections,
     revisions,
+    leave,
   };
 }

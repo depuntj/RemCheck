@@ -59,6 +59,23 @@ describe.each(['2026-12-09', '2027-01-04', '2027-08-19'])('buildSeed(%s)', (toda
     expect(byId.get(pending.attendanceId)?.checkOutAt).toBeNull();
   });
 
+  it('seeds leave that is on today, waiting and rejected, with no attendance on leave days', () => {
+    expect(seed.leave.map((l) => l.status).sort()).toEqual(['APPROVED', 'PENDING', 'REJECTED']);
+    const onLeave = seed.leave.find((l) => l.status === 'APPROVED')!;
+    expect(onLeave.startDate).toBe(today);
+    for (const leave of seed.leave) {
+      expect(leave.days).toBeGreaterThan(0);
+      if (leave.status !== 'APPROVED') continue;
+      const clash = seed.attendances.filter(
+        (a) =>
+          a.employeeId === leave.employeeId &&
+          a.workDate >= leave.startDate &&
+          a.workDate <= leave.endDate,
+      );
+      expect(clash).toEqual([]);
+    }
+  });
+
   it('is deterministic', () => {
     expect(buildSeed(today)).toEqual(seed);
   });

@@ -58,6 +58,13 @@ export const P = {
   CORRECTIONS_PENDING_COUNT: 'corrections.pendingCount',
   CORRECTIONS_APPROVE: 'corrections.approve',
   CORRECTIONS_REJECT: 'corrections.reject',
+  LEAVE_REQUEST: 'leave.request',
+  LEAVE_MINE: 'leave.mine',
+  LEAVE_LIST: 'leave.list',
+  LEAVE_PENDING_COUNT: 'leave.pendingCount',
+  LEAVE_APPROVE: 'leave.approve',
+  LEAVE_REJECT: 'leave.reject',
+  LEAVE_CANCEL: 'leave.cancel',
 } as const;
 
 export type Pattern = (typeof P)[keyof typeof P];

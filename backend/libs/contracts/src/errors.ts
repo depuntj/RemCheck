@@ -24,7 +24,10 @@ export type ErrorCode =
   | 'SELF_APPROVAL'
   | 'WRONG_SIDE'
   | 'SIDE_ALREADY_APPROVED'
-  | 'SAME_PERSON_BOTH_SIDES';
+  | 'SAME_PERSON_BOTH_SIDES'
+  | 'ON_LEAVE'
+  | 'LEAVE_OVERLAP'
+  | 'LEAVE_QUOTA_EXCEEDED';
 
 export interface ErrorBody {
   statusCode: number;
