@@ -89,7 +89,8 @@ browser ──HTTP──▶ web (nginx: static React build, proxies /api)
 - **Sessions**
   - A 15-minute access token is held in memory.
   - A rotating refresh token lives in an `httpOnly`, `SameSite=Strict` cookie scoped to `/api/auth`.
-  - A password set by HR or IT must be changed at first login.
+  - A password set by HR or IT must be changed at first login. Until then the access token is marked, and the gateway refuses every route except the user's own profile and the password change.
+  - Changing a password ends every other session and starts a fresh one.
 
 ## Data model
 
@@ -203,6 +204,39 @@ The gateway does the recording, so no feature can forget it:
 - Each changing route carries an `@Audit('<action>')` tag, or `@Audit(null)` to opt out on purpose (token refresh and sign-out). A unit test fails when a route has neither.
 - An interceptor records successes. The error filter records refusals, including those a guard turned away, such as an HR admin trying to lock an account.
 - Entries go to the auth service, which keeps them in `audit_logs`. There is no route that edits or deletes an entry, and reading them checks the stored role again, like the accounts screen.
+
+## Security
+
+- **Passwords**
+  - Stored as bcrypt hashes (cost 12).
+  - An unknown email takes as long to reject as a wrong password, so sign-in does not reveal which emails exist.
+  - New passwords are 8 to 72 bytes. bcrypt ignores everything past 72 bytes, so a longer one is refused instead of being cut short silently.
+- **Sign-in limits**
+  - One address may try 10 times a minute.
+  - After 10 wrong passwords for one account within 15 minutes, that account cannot sign in for the rest of the 15 minutes, from any address. The count comes from the audit log.
+- **Tokens**
+  - Access tokens are HS256 JWTs, signed with `JWT_SECRET`. A secret shorter than 32 characters stops the service from starting.
+  - Refresh tokens are stored only as hashes and rotate on every use. Using one that was already used ends all of that user's sessions, because it means the token was copied.
+- **Requests**
+  - Bodies are validated, and unknown fields are refused.
+  - Every query is parameterised. `%` and `_` typed into a search box are matched literally.
+  - People can only open their own attendance, photos, leave and corrections. Another person's record answers 404, as if it did not exist.
+  - CSV exports neutralise cells that a spreadsheet would run as a formula.
+- **Web**
+  - nginx sends a Content Security Policy that allows only the app's own scripts, plus OpenStreetMap tiles for the maps.
+  - It also sends `X-Frame-Options: DENY`, `nosniff`, a Referrer-Policy and a Permissions-Policy that allows the camera and location to this site only.
+  - Neither nginx nor Express reveals its version.
+- **Containers**
+  - Every service runs as a non-root user with its own database account.
+  - Only port 8080 is published.
+  - The development database listens on `127.0.0.1:3307` only.
+
+Known limits:
+
+- An access token stays valid for up to 15 minutes after its user is locked or loses a role. Account management is the exception: it checks the stored role on every call.
+- The services trust each other on the Docker network without their own authentication.
+- Swagger at `/api/docs` is open to anyone who can reach the site.
+- Anyone who knows an email can pause that account's sign-in for 15 minutes on purpose, by entering wrong passwords.
 
 ## Roles
 
