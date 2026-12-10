@@ -139,9 +139,9 @@ describe('leave requests', () => {
     const patch = (annualLeaveDays: number) =>
       stack
         .api()
-        .patch(`/api/employees/${staff.id}`)
+        .patch(`/api/employees/${staff.id}/leave-allowance`)
         .auth(org.hr, { type: 'bearer' })
-        .send({ annualLeaveDays });
+        .send({ days: annualLeaveDays });
     await patch(61).expect(400);
     const updated = await patch(2).expect(200);
     expect(updated.body.annualLeaveDays).toBe(2);

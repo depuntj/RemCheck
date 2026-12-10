@@ -12,61 +12,8 @@ import { downloadFile } from '@/lib/download';
 import { formatWibDate, wibDate } from '@/lib/wib';
 import { ErrorPanel, errorText, PageHeader, useUrlFilters } from '../shared';
 import { useMasterList } from '../master-data/queries';
+import { ATTENDANCE, hours, LEAVE, MEASURES, MONTHS, TONE } from './measures';
 import { useYearlyReport, yearlyParams } from './queries';
-
-const MONTHS = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-type Tone = 'late' | 'missing' | 'overtime';
-
-interface Measure {
-  key: keyof YearTally;
-  label: string;
-  /** Spelled out for screen readers and on hover where the header is abbreviated. */
-  title?: string;
-  /** Coloured when not zero, so the days that need a look stand out. */
-  tone?: Tone;
-}
-
-const ATTENDANCE: Measure[] = [
-  { key: 'workdays', label: 'Hari kerja' },
-  { key: 'present', label: 'Hadir' },
-  { key: 'late', label: 'Telat', title: 'Terlambat', tone: 'late' },
-  { key: 'shortHours', label: 'Kurang jam', tone: 'late' },
-  { key: 'absent', label: 'Alpa', title: 'Tanpa keterangan', tone: 'missing' },
-];
-
-const LEAVE: Measure[] = [
-  { key: 'annualLeave', label: 'Cuti', title: 'Cuti tahunan' },
-  { key: 'sickLeave', label: 'Sakit' },
-  { key: 'personalLeave', label: 'Izin' },
-];
-
-const MEASURES: Measure[] = [
-  ...ATTENDANCE,
-  ...LEAVE,
-  { key: 'overtimeDays', label: 'Lembur', tone: 'overtime' },
-];
-
-const TONE: Record<Tone, string> = {
-  late: 'font-semibold text-late',
-  missing: 'font-semibold text-missing',
-  overtime: 'font-semibold text-overtime',
-};
-
-const hours = (minutes: number) => `${Math.floor(minutes / 60).toLocaleString('id-ID')} j`;
 
 function sum(rows: YearlyReportRow[]): YearTally {
   const total = { ...rows[0].totals };

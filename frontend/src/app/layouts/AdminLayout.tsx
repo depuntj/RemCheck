@@ -6,6 +6,7 @@ import {
   CalendarX2,
   Camera,
   ClipboardCheck,
+  Contact,
   Clock4,
   FileSpreadsheet,
   KeyRound,
@@ -42,6 +43,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     items: [
       { to: '/admin', label: 'Ringkasan', icon: LayoutDashboard, end: true },
+      { to: '/admin/data-karyawan', label: 'Data karyawan', icon: Contact },
       { to: '/admin/absensi', label: 'Absensi', icon: ListChecks },
       {
         to: '/admin/persetujuan',

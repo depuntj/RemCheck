@@ -110,3 +110,15 @@ export function hhmmToMinutes(value: string): number {
   if (!match) throw new Error(`Expected HH:mm, got "${value}"`);
   return Number(match[1]) * 60 + Number(match[2]);
 }
+
+const compactDate = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** "5 Jan 2026", for a YYYY-MM-DD calendar date. */
+export function formatCalendarDate(date: string): string {
+  return compactDate.format(new Date(`${date}T00:00:00Z`));
+}

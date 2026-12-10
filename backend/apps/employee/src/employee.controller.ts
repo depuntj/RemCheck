@@ -8,6 +8,7 @@ import {
   type EmployeeListQuery,
   type EmployeeRef,
   type EmployeeUpdate,
+  type LeaveAllowanceUpdate,
   type IdRef,
   type Msg,
   type PositionInput,
@@ -134,6 +135,11 @@ export class EmployeeController {
   @MessagePattern(P.EMPLOYEES_ROSTER)
   roster(@Payload() { data }: Msg<RosterQuery>) {
     return this.employees.roster(data);
+  }
+
+  @MessagePattern(P.EMPLOYEES_SET_LEAVE_ALLOWANCE)
+  setLeaveAllowance(@Payload() { actor, data }: Msg<LeaveAllowanceUpdate>) {
+    return this.employees.setLeaveAllowance(actor, data);
   }
 
   @MessagePattern(P.EMPLOYEES_LEAVE_ALLOWANCE)

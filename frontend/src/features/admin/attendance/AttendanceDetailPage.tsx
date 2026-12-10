@@ -1,6 +1,6 @@
 import { ChevronLeft, FilePenLine, ImageOff, MapPinOff } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import type { AttendanceDetail, Evidence, RevisionDto } from '@remcheck/contracts';
 import { latestOnTimeStart } from '@remcheck/contracts/schedule';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -224,15 +224,20 @@ function Detail({ record }: { record: AttendanceDetail }) {
 export function AttendanceDetailPage() {
   const { id = '' } = useParams();
   const detail = useAttendanceDetail(id);
+  // Opened from an employee's month, the way back is to that month, not the list.
+  const back = (useLocation().state as { back?: { to: string; label: string } } | null)?.back ?? {
+    to: '/admin/absensi',
+    label: 'Absensi',
+  };
 
   return (
     <div className="w-full max-w-6xl">
       <Link
-        to="/admin/absensi"
+        to={back.to}
         className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-4" aria-hidden />
-        Absensi
+        {back.label}
       </Link>
       {detail.isPending && (
         <div className="space-y-4">

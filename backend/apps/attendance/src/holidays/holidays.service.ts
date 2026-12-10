@@ -49,6 +49,12 @@ export class HolidaysService {
     if (!affected) throw appError('NOT_FOUND', 404, 'Holiday not found');
   }
 
+  /** Holiday names by date, for an inclusive range. */
+  async namesBetween(from: string, to: string): Promise<Map<string, string>> {
+    const rows = await this.holidays.findBy({ date: Between(from, to) });
+    return new Map(rows.map((h) => [h.date, h.name]));
+  }
+
   /** The subset of `dates` that are holidays. */
   async holidayDates(dates: string[]): Promise<Set<string>> {
     if (dates.length === 0) return new Set();

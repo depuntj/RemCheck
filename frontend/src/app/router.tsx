@@ -40,6 +40,14 @@ const admin = {
     () => import('@/features/admin/approvals/ApprovalsPage'),
     (m) => m.ApprovalsPage,
   ),
+  people: lazyPage(
+    () => import('@/features/admin/people/PeoplePage'),
+    (m) => m.PeoplePage,
+  ),
+  person: lazyPage(
+    () => import('@/features/admin/people/PersonPage'),
+    (m) => m.PersonPage,
+  ),
   yearlyReport: lazyPage(
     () => import('@/features/admin/reports/YearlyReportPage'),
     (m) => m.YearlyReportPage,
@@ -103,6 +111,8 @@ export const routes: RouteObject[] = [
             lazy: admin.layout,
             children: [
               { index: true, lazy: admin.dashboard },
+              { path: 'data-karyawan', lazy: admin.people },
+              { path: 'data-karyawan/:id', lazy: admin.person },
               { path: 'absensi', lazy: admin.attendance },
               { path: 'absensi/:id', lazy: admin.attendanceDetail },
               { path: 'persetujuan', lazy: admin.approvals },

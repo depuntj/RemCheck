@@ -16,6 +16,7 @@ import { EMPLOYEE_SERVICE, EmployeeDirectory } from './peers/employee-directory.
 import { PhotoStore } from './photos/photo-store.js';
 import { AttendanceQueryService } from './reports/attendance-query.service.js';
 import { DashboardService } from './reports/dashboard.service.js';
+import { EmployeeMonthService } from './reports/employee-month.service.js';
 import { YearlyReportService } from './reports/yearly-report.service.js';
 
 const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
@@ -57,6 +58,7 @@ export class AttendanceModule {
         AttendanceQueryService,
         DashboardService,
         YearlyReportService,
+        EmployeeMonthService,
         OvertimeService,
         CorrectionsService,
       ],

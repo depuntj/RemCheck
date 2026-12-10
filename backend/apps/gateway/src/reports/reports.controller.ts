@@ -7,8 +7,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Min } from 'class-validator';
-import { P, type Actor, type YearlyReport } from '@remcheck/contracts';
+import { IsInt, IsOptional, IsUUID, Matches, Min } from 'class-validator';
+import { P, type Actor, type EmployeeMonth, type YearlyReport } from '@remcheck/contracts';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
 
@@ -23,6 +23,21 @@ export class YearlyReportQueryDto {
   @IsOptional()
   @IsUUID()
   departmentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  employeeId?: string;
+}
+
+export class EmployeeMonthQueryDto {
+  @ApiProperty()
+  @IsUUID()
+  employeeId: string;
+
+  @ApiProperty({ example: '2026-12' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
+  month: string;
 }
 
 @ApiTags('reports')
@@ -35,6 +50,11 @@ export class ReportsController {
   @Get('yearly')
   yearly(@CurrentActor() actor: Actor, @Query() query: YearlyReportQueryDto) {
     return this.rpc.send<YearlyReport>('attendance', P.REPORT_YEARLY, actor, query);
+  }
+
+  @Get('employee-month')
+  employeeMonth(@CurrentActor() actor: Actor, @Query() query: EmployeeMonthQueryDto) {
+    return this.rpc.send<EmployeeMonth>('attendance', P.REPORT_EMPLOYEE_MONTH, actor, query);
   }
 
   @Get('yearly.csv')

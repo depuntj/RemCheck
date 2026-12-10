@@ -116,3 +116,11 @@ export class EmployeeListQueryDto extends PageQueryDto {
   @IsUUID()
   departmentId?: string;
 }
+
+export class LeaveAllowanceBody {
+  @ApiProperty({ minimum: 0, maximum: MAX_ANNUAL_LEAVE_DAYS, example: 12 })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_ANNUAL_LEAVE_DAYS)
+  days: number;
+}

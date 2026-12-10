@@ -35,7 +35,10 @@ export class YearlyReportService {
     private readonly holidays: HolidaysService,
   ) {}
 
-  async report(actor: Actor, { year, departmentId }: YearlyReportQuery): Promise<YearlyReport> {
+  async report(
+    actor: Actor,
+    { year, departmentId, employeeId }: YearlyReportQuery,
+  ): Promise<YearlyReport> {
     assertAdmin(actor, 'view the yearly report');
     const today = wibDate(this.clock());
     const thisYear = Number(today.slice(0, 4));
@@ -46,7 +49,12 @@ export class YearlyReportService {
     const yearEnd = `${year}-12-31`;
     const through = yearEnd < today ? yearEnd : today;
 
-    const roster = await this.directory.roster(actor, { from, to: through, departmentId });
+    const roster = await this.directory.roster(actor, {
+      from,
+      to: through,
+      departmentId,
+      employeeId,
+    });
     if (roster.length === 0) return { year, through, rows: [] };
     const ids = roster.map((e) => e.id);
     const [records, leave, holidays] = await Promise.all([

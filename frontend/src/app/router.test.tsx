@@ -32,6 +32,8 @@ describe('routing', () => {
     await settlesAt(router, '/admin');
     const nav = await screen.findByRole('navigation', { name: 'Menu admin' });
     expect(within(nav).queryByRole('link', { name: /Akun/ })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Karyawan' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Data karyawan' })).toBeInTheDocument();
   });
 
   it('shows accounts and the pending corrections badge to IT admins', async () => {
@@ -40,6 +42,8 @@ describe('routing', () => {
     await settlesAt(router, '/admin/akun');
     const nav = await screen.findByRole('navigation', { name: 'Menu admin' });
     expect(within(nav).getByRole('link', { name: /Akun/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Karyawan' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Data karyawan' })).toBeInTheDocument();
     expect(
       await within(nav).findByRole('link', { name: /Persetujuan.*2 menunggu/ }),
     ).toBeInTheDocument();

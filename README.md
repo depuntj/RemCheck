@@ -46,15 +46,15 @@ To reset to a fresh seed: `docker compose down -v && docker compose up --build`.
 
 ## How the brief is met
 
-| Criterion                                               | Where                                                                                                                                                                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Proper database structure                               | Each service owns its own schema (`auth_db`, `employee_db`, `attendance_db`) with TypeORM entities and explicit migrations; there are no cross-schema joins. See [Data model](#data-model).                                |
-| Connecting to a database                                | `backend/libs/common/src/database.ts`. Connection settings come from env; migrations run on start and `synchronize` is off.                                                                                                |
-| Microservices API                                       | `gateway` (HTTP) talks to `auth`, `employee` and `attendance` over Nest TCP transport. Message names and payload types are shared in `backend/libs/contracts`.                                                             |
-| Full CRUD through the API                               | Employees, departments, positions, work schedules and holidays: `GET/POST/PATCH/DELETE /api/{employees,departments,positions,work-schedules,holidays}`.                                                                    |
-| React pages calling the API with custom components      | `frontend/src/features/*`. The custom components are in `frontend/src/components`: `TodayCard`, `CameraCapture`, `LocationCapture`, `AttendanceMap`, `DataTable`, `StatusBadge`, `TimeWindowInput` and `ApprovalTimeline`. |
-| Use case 1: WFH check-in with time and photo            | `/absen` in the app; `POST /api/attendance/me/check-in` and `/check-out` (multipart: photo, lat, lng, accuracy).                                                                                                           |
-| Use case 2: HR maintains employees and views attendance | `/admin/karyawan` and `/admin/absensi` in the app; `/api/employees` and `GET /api/attendance` (read-only, with filters, detail and CSV export).                                                                            |
+| Criterion                                               | Where                                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Proper database structure                               | Each service owns its own schema (`auth_db`, `employee_db`, `attendance_db`) with TypeORM entities and explicit migrations; there are no cross-schema joins. See [Data model](#data-model).                                                      |
+| Connecting to a database                                | `backend/libs/common/src/database.ts`. Connection settings come from env; migrations run on start and `synchronize` is off.                                                                                                                      |
+| Microservices API                                       | `gateway` (HTTP) talks to `auth`, `employee` and `attendance` over Nest TCP transport. Message names and payload types are shared in `backend/libs/contracts`.                                                                                   |
+| Full CRUD through the API                               | Employees, departments, positions, work schedules and holidays: `GET/POST/PATCH/DELETE /api/{employees,departments,positions,work-schedules,holidays}`.                                                                                          |
+| React pages calling the API with custom components      | `frontend/src/features/*`. The custom components are in `frontend/src/components`: `TodayCard`, `CameraCapture`, `LocationCapture`, `AttendanceMap`, `DataTable`, `StatusBadge`, `TimeWindowInput` and `ApprovalTimeline`.                       |
+| Use case 1: WFH check-in with time and photo            | `/absen` in the app; `POST /api/attendance/me/check-in` and `/check-out` (multipart: photo, lat, lng, accuracy).                                                                                                                                 |
+| Use case 2: HR maintains employees and views attendance | `/admin/karyawan` (add, edit, remove) and `/admin/absensi` in the app, plus `/admin/data-karyawan` for each employee's attendance by month and day; `/api/employees` and `GET /api/attendance` (read-only, with filters, detail and CSV export). |
 
 ## Architecture
 
@@ -170,7 +170,7 @@ A record can have only one open correction at a time. The state machine is in `b
 Employees request leave from _Cuti_. There are three types: _cuti tahunan_ (annual), _sakit_ (sick) and _izin_ (personal).
 
 - **Days**: a request counts working days only. Weekends and holidays in the range are skipped, and a range with no working day is refused.
-- **Allowance**: each employee has their own annual allowance in working days, set by an admin on the employee form (0 to 60, default 12). Approved and waiting requests both count against it, so the balance can't be spent twice. Sick and personal leave don't use it.
+- **Allowance**: each employee has their own annual allowance in working days, set by an admin on the employee form or from the employee's page in _Data karyawan_ (0 to 60, default 12). Approved and waiting requests both count against it, so the balance can't be spent twice. Sick and personal leave don't use it.
 - **Limits**: a request stays inside one calendar year, covers at most 31 days, and may start up to 30 days back so sick leave can be filed afterwards. It may not overlap the employee's other waiting or approved leave, or a day they already checked in.
 - **Decision**: only HR admins approve or reject, never their own leave. A rejection needs a note. IT admins can see the requests but not decide them.
 - **Effect**: on a day of approved leave check-in is closed, the dashboard lists the employee under _Sedang cuti_ instead of _Belum absen masuk_, and the check-in screen says so.
@@ -189,6 +189,10 @@ _Laporan tahunan_ gives HR and IT admins one row per employee for a chosen year,
 
 The counting is in `backend/apps/attendance/src/reports/yearly-tally.ts`.
 
+## Employee records
+
+_Data karyawan_ opens one employee for HR and IT admins: the profile, the year month by month (the yearly report narrowed to that person) and any month day by day. Each day is present, on leave, alpa, a weekend or holiday, or outside the employee's time here, and a present day links to its attendance detail. The day labels come from `backend/apps/attendance/src/reports/employee-month.ts`, which follows the yearly counting.
+
 ## Roles
 
 |                                                                      | Employee | HR admin | IT admin |
@@ -196,7 +200,7 @@ The counting is in `backend/apps/attendance/src/reports/yearly-tally.ts`.
 | Check in and out, see own history, request a correction              |    ✓     |    ✓     |    ✓     |
 | Request and withdraw own leave                                       |    ✓     |    ✓     |    ✓     |
 | Employees and master data CRUD, view all attendance, review overtime |          |    ✓     |    ✓     |
-| Yearly report and its CSV export                                     |          |    ✓     |    ✓     |
+| Employee records, the yearly report and its CSV export               |          |    ✓     |    ✓     |
 | Approve the HR side of a correction                                  |          |    ✓     |          |
 | Approve the IT side of a correction                                  |          |          |    ✓     |
 | Approve or reject leave                                              |          |    ✓     |          |

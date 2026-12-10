@@ -115,6 +115,38 @@ describe('gateway employees and master data', () => {
     await as(staff).post('/api/employees', newHire()).expect(403);
   });
 
+  it('lets HR set an employee leave allowance, within limits', async () => {
+    await stack.createUser({ email: 'staff@remcheck.test' });
+    const staff = await stack.login('staff@remcheck.test');
+    const { body } = await as(hr).post('/api/employees', newHire()).expect(201);
+    const url = `/api/employees/${body.id}/leave-allowance`;
+    const updated = await as(hr).patch(url, { days: 15 }).expect(200);
+    expect(updated.body).toMatchObject({ id: body.id, annualLeaveDays: 15 });
+    await as(hr).patch(url, { days: 61 }).expect(400);
+    await as(staff).patch(url, { days: 30 }).expect(403);
+  });
+
+  it('leaves passwords, locks and roles to IT, even for HR', async () => {
+    const { body } = await as(hr).post('/api/employees', newHire()).expect(201);
+    const anyone = '00000000-0000-4000-8000-000000000001';
+    const attempts = [
+      as(hr).post(`/api/accounts/${anyone}/reset-password`, { password: 'Changed123!' }),
+      as(hr).post(`/api/accounts/${anyone}/lock`),
+      as(hr).patch(`/api/accounts/${anyone}/role`, { role: 'IT_ADMIN' }),
+      as(hr).post(
+        '/api/employees',
+        newHire({ employeeNumber: 'EMP-002', email: 'boss@remcheck.test', role: 'HR_ADMIN' }),
+      ),
+    ];
+    for (const res of await Promise.all(attempts)) {
+      expect(res.status, `${res.request.method} ${res.request.url}`).toBe(403);
+    }
+    // Editing an employee can't carry a password or a role either.
+    for (const change of [{ password: 'Changed123!' }, { role: 'IT_ADMIN' }]) {
+      await as(hr).patch(`/api/employees/${body.id}`, change).expect(400);
+    }
+  });
+
   it('refuses to delete a department that is in use', async () => {
     await as(hr).post('/api/employees', newHire()).expect(201);
     const res = await as(hr).delete(`/api/departments/${departmentId}`).expect(409);

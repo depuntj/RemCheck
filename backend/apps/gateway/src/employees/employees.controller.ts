@@ -14,7 +14,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { P, type Actor, type EmployeeDto, type Page } from '@remcheck/contracts';
 import { AdminOnly, CurrentActor } from '../auth/decorators.js';
 import { RpcClient } from '../rpc/rpc-client.js';
-import { CreateEmployeeBody, EmployeeListQueryDto, UpdateEmployeeBody } from './employee.dto.js';
+import {
+  CreateEmployeeBody,
+  EmployeeListQueryDto,
+  LeaveAllowanceBody,
+  UpdateEmployeeBody,
+} from './employee.dto.js';
 import { OnboardingService } from './onboarding.service.js';
 
 @ApiTags('employees')
@@ -49,6 +54,18 @@ export class EmployeesController {
     @Body() body: UpdateEmployeeBody,
   ) {
     return this.onboarding.update(actor, id, body);
+  }
+
+  @Patch(':id/leave-allowance')
+  setLeaveAllowance(
+    @CurrentActor() actor: Actor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { days }: LeaveAllowanceBody,
+  ) {
+    return this.rpc.send<EmployeeDto>('employee', P.EMPLOYEES_SET_LEAVE_ALLOWANCE, actor, {
+      id,
+      days,
+    });
   }
 
   @Delete(':id')

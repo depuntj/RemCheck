@@ -79,6 +79,12 @@ export interface EmployeeDto {
   hireDate: string;
 }
 
+/** HR sets the allowance without touching the rest of the record, which IT owns. */
+export interface LeaveAllowanceUpdate {
+  id: string;
+  days: number;
+}
+
 export interface EmployeeSummary {
   id: string;
   employeeNumber: string;

@@ -18,6 +18,7 @@ import {
   type EffectiveSchedule,
   type EmployeeDto,
   type EmployeeIds,
+  type LeaveAllowanceUpdate,
   type EmployeeInput,
   type EmployeeListQuery,
   type EmployeeRef,
@@ -38,6 +39,16 @@ interface Lookups {
   departments: Map<string, Department>;
   positions: Map<string, Position>;
   schedules: Map<string, WorkSchedule>;
+}
+
+function assertLeaveDays(days: number): void {
+  if (!Number.isInteger(days) || days < 0 || days > MAX_ANNUAL_LEAVE_DAYS) {
+    throw appError(
+      'VALIDATION',
+      400,
+      `Annual leave must be a whole number of days from 0 to ${MAX_ANNUAL_LEAVE_DAYS}`,
+    );
+  }
 }
 
 @Injectable()
@@ -131,10 +142,11 @@ export class EmployeesService {
   }
 
   /** Everyone employed for at least a day of the range, including those since removed. */
-  async roster({ from, to, departmentId }: RosterQuery): Promise<RosterEntry[]> {
+  async roster({ from, to, departmentId, employeeId }: RosterQuery): Promise<RosterEntry[]> {
     const scope = {
       hireDate: LessThanOrEqual(to),
       ...(departmentId ? { departmentId } : {}),
+      ...(employeeId ? { id: employeeId } : {}),
     };
     const rows = await this.employees.find({
       where: [
@@ -149,6 +161,14 @@ export class EmployeesService {
       hireDate: e.hireDate,
       leftOn: e.deletedAt ? wibDate(e.deletedAt) : null,
     }));
+  }
+
+  async setLeaveAllowance(actor: Actor, { id, days }: LeaveAllowanceUpdate): Promise<EmployeeDto> {
+    assertAdmin(actor, 'set leave allowances');
+    assertLeaveDays(days);
+    const { affected } = await this.employees.update({ id }, { annualLeaveDays: days });
+    if (!affected) throw appError('NOT_FOUND', 404, 'Employee not found');
+    return this.get(actor, { id });
   }
 
   async leaveAllowance({ employeeId }: EmployeeRef): Promise<{ days: number }> {
@@ -198,13 +218,7 @@ export class EmployeesService {
     ]);
     if (!department) throw appError('VALIDATION', 400, 'Unknown department');
     const leaveDays = input.annualLeaveDays ?? employee.annualLeaveDays;
-    if (!Number.isInteger(leaveDays) || leaveDays < 0 || leaveDays > MAX_ANNUAL_LEAVE_DAYS) {
-      throw appError(
-        'VALIDATION',
-        400,
-        `Annual leave must be a whole number of days from 0 to ${MAX_ANNUAL_LEAVE_DAYS}`,
-      );
-    }
+    assertLeaveDays(leaveDays);
     if (!position || position.departmentId !== department.id) {
       throw appError('VALIDATION', 400, 'The position does not belong to this department');
     }
