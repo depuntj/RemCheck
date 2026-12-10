@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpException, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
-import { P, type Actor, type ErrorBody, type Session, type SessionUser } from '@remcheck/contracts';
+import { P, type Actor, type Session, type SessionUser } from '@remcheck/contracts';
 import { RpcClient } from '../rpc/rpc-client.js';
 import { ChangePasswordDto, LoginDto } from './auth.dto.js';
 import { CurrentActor, Public } from './decorators.js';
@@ -33,14 +33,18 @@ export class AuthController {
     return this.respond(session, res);
   }
 
+  /**
+   * A visitor without the cookie simply has no session to restore, which every first page
+   * load checks, so it is answered with 204 rather than an error the browser would log.
+   */
   @Public()
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = req.cookies?.[REFRESH_COOKIE] as string | undefined;
     if (!refreshToken) {
-      const body: ErrorBody = { statusCode: 401, code: 'UNAUTHORIZED', message: 'Please sign in' };
-      throw new HttpException(body, 401);
+      res.status(204);
+      return;
     }
     try {
       const session = await this.rpc.send<Session>('auth', P.AUTH_REFRESH, null, { refreshToken });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, onSessionLost, setAccessToken } from './api';
+import { api, ApiError, onSessionLost, refreshSession, setAccessToken } from './api';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -29,6 +29,11 @@ describe('api', () => {
 
   const authHeader = (call: number) =>
     new Headers(fetchMock.mock.calls[call][1]?.headers).get('authorization');
+
+  it('reads a 204 from refresh as nobody signed in', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(refreshSession()).resolves.toBeNull();
+  });
 
   it('sends the access token and parses JSON', async () => {
     fetchMock.mockResolvedValueOnce(json(200, { ok: true }));

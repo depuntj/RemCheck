@@ -44,6 +44,19 @@ describe('gateway auth', () => {
     expect(res.body.accessToken).toBeTruthy();
   });
 
+  it('answers a visitor with no session cookie with no content rather than an error', async () => {
+    await stack.api().post('/api/auth/refresh').expect(204);
+  });
+
+  it('still refuses a refresh cookie that is not a live session', async () => {
+    const res = await stack
+      .api()
+      .post('/api/auth/refresh')
+      .set('Cookie', 'refresh_token=not-a-session')
+      .expect(401);
+    expect(res.body.code).toBe('UNAUTHORIZED');
+  });
+
   it('answers wrong credentials with a stable error body', async () => {
     const res = await stack
       .api()

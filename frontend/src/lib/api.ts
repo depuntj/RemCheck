@@ -73,7 +73,8 @@ export function refreshSession(): Promise<SessionPayload | null> {
   refreshing ??= (async () => {
     try {
       const response = await send('/auth/refresh', { method: 'POST' }, null);
-      if (!response.ok) return null;
+      // 204: there is no session cookie, so nobody is signed in.
+      if (!response.ok || response.status === 204) return null;
       const session = (await response.json()) as SessionPayload;
       accessToken = session.accessToken;
       refreshListeners.forEach((listener) => listener(session));
