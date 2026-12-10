@@ -7,6 +7,7 @@ import {
   Camera,
   ClipboardCheck,
   Clock4,
+  FileSpreadsheet,
   KeyRound,
   LayoutDashboard,
   ListChecks,
@@ -50,6 +51,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
       },
       { to: '/admin/cuti', label: 'Cuti', icon: CalendarDays, badge: 'leave' },
       { to: '/admin/lembur', label: 'Lembur', icon: Clock4 },
+      { to: '/admin/laporan', label: 'Laporan tahunan', icon: FileSpreadsheet },
     ],
   },
   {

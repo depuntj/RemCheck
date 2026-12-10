@@ -178,6 +178,17 @@ Employees request leave from _Cuti_. There are three types: _cuti tahunan_ (annu
 
 The rules are in `backend/apps/attendance/src/leave/leave-rules.ts`.
 
+## Yearly report
+
+_Laporan tahunan_ gives HR and IT admins one row per employee for a chosen year, filterable by department. Opening a row shows the year month by month, and _Unduh CSV_ exports the totals.
+
+- **Hari kerja**: weekdays that aren't holidays, from the employee's hire date (or 1 January) to today (or 31 December), and up to the day they were removed if they left.
+- **Hadir, terlambat, kurang jam, belum absen pulang**: counted from attendance on working days. Weekend and holiday work shows under _lembur_ once HR approves it.
+- **Cuti, sakit, izin**: approved leave, in working days.
+- **Alpa**: past working days with neither attendance nor approved leave. Today never counts as alpa, since the employee may still check in.
+
+The counting is in `backend/apps/attendance/src/reports/yearly-tally.ts`.
+
 ## Roles
 
 |                                                                      | Employee | HR admin | IT admin |
@@ -185,6 +196,7 @@ The rules are in `backend/apps/attendance/src/leave/leave-rules.ts`.
 | Check in and out, see own history, request a correction              |    ✓     |    ✓     |    ✓     |
 | Request and withdraw own leave                                       |    ✓     |    ✓     |    ✓     |
 | Employees and master data CRUD, view all attendance, review overtime |          |    ✓     |    ✓     |
+| Yearly report and its CSV export                                     |          |    ✓     |    ✓     |
 | Approve the HR side of a correction                                  |          |    ✓     |          |
 | Approve the IT side of a correction                                  |          |          |    ✓     |
 | Approve or reject leave                                              |          |    ✓     |          |

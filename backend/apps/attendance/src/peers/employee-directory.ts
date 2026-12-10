@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { P, type Actor, type EffectiveSchedule, type EmployeeSummary } from '@remcheck/contracts';
+import {
+  P,
+  type Actor,
+  type EffectiveSchedule,
+  type EmployeeSummary,
+  type RosterEntry,
+  type RosterQuery,
+} from '@remcheck/contracts';
 import { call } from './rpc.js';
 
 export const EMPLOYEE_SERVICE = 'EMPLOYEE_SERVICE';
@@ -26,6 +33,10 @@ export class EmployeeDirectory {
       { ids: unique },
     );
     return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  roster(actor: Actor, query: RosterQuery): Promise<RosterEntry[]> {
+    return call(this.client, 'employee', P.EMPLOYEES_ROSTER, actor, query);
   }
 
   activeIds(actor: Actor, departmentId?: string): Promise<string[]> {

@@ -40,6 +40,10 @@ const admin = {
     () => import('@/features/admin/approvals/ApprovalsPage'),
     (m) => m.ApprovalsPage,
   ),
+  yearlyReport: lazyPage(
+    () => import('@/features/admin/reports/YearlyReportPage'),
+    (m) => m.YearlyReportPage,
+  ),
   leave: lazyPage(
     () => import('@/features/leave/LeaveInboxPage'),
     (m) => m.LeaveInboxPage,
@@ -104,6 +108,7 @@ export const routes: RouteObject[] = [
               { path: 'persetujuan', lazy: admin.approvals },
               { path: 'cuti', lazy: admin.leave },
               { path: 'lembur', lazy: admin.overtime },
+              { path: 'laporan', lazy: admin.yearlyReport },
               { path: 'karyawan', lazy: admin.employees },
               { path: 'departemen', lazy: admin.departments },
               { path: 'jabatan', lazy: admin.positions },

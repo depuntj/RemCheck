@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Like, Repository, type FindOptionsWhere } from 'typeorm';
+import {
+  In,
+  IsNull,
+  LessThanOrEqual,
+  Like,
+  MoreThanOrEqual,
+  Repository,
+  type FindOptionsWhere,
+} from 'typeorm';
 import {
   appError,
   assertAdmin,
@@ -14,8 +22,10 @@ import {
   type EmployeeUpdate,
   type IdRef,
   type Page,
+  type RosterEntry,
+  type RosterQuery,
 } from '@remcheck/contracts';
-import { isDuplicateKey } from '@remcheck/common';
+import { isDuplicateKey, wibDate, wibToUtc } from '@remcheck/common';
 import { Department, Employee, Position, WorkSchedule } from '../entities.js';
 import { customScheduleOf, resolveSchedule, validateSchedule } from './effective-schedule.js';
 
@@ -109,6 +119,31 @@ export class EmployeesService {
   async getMany({ ids }: EmployeeIds): Promise<EmployeeSummary[]> {
     if (ids.length === 0) return [];
     const rows = await this.employees.find({ where: { id: In(ids) }, withDeleted: true });
+    return this.summarize(rows);
+  }
+
+  /** Everyone employed for at least a day of the range, including those since removed. */
+  async roster({ from, to, departmentId }: RosterQuery): Promise<RosterEntry[]> {
+    const scope = {
+      hireDate: LessThanOrEqual(to),
+      ...(departmentId ? { departmentId } : {}),
+    };
+    const rows = await this.employees.find({
+      where: [
+        { ...scope, deletedAt: IsNull() },
+        { ...scope, deletedAt: MoreThanOrEqual(wibToUtc(from, 0)) },
+      ],
+      withDeleted: true,
+    });
+    const summaries = await this.summarize(rows);
+    return rows.map((e, i) => ({
+      ...summaries[i],
+      hireDate: e.hireDate,
+      leftOn: e.deletedAt ? wibDate(e.deletedAt) : null,
+    }));
+  }
+
+  private async summarize(rows: Employee[]): Promise<EmployeeSummary[]> {
     const lookups = await this.lookups(rows);
     return rows.map((e) => ({
       id: e.id,

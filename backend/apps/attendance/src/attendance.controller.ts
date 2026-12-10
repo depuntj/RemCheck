@@ -16,6 +16,7 @@ import {
   type LeaveListQuery,
   type LeaveRequestInput,
   type Msg,
+  type YearlyReportQuery,
   type OvertimeListQuery,
   type OvertimeReviewRequest,
 } from '@remcheck/contracts';
@@ -26,6 +27,7 @@ import { LeaveService } from './leave/leave.service.js';
 import { OvertimeService } from './overtime/overtime.service.js';
 import { AttendanceQueryService } from './reports/attendance-query.service.js';
 import { DashboardService } from './reports/dashboard.service.js';
+import { YearlyReportService } from './reports/yearly-report.service.js';
 
 const ok = { ok: true };
 
@@ -36,6 +38,7 @@ export class AttendanceController {
     private readonly holidays: HolidaysService,
     private readonly query: AttendanceQueryService,
     private readonly dashboards: DashboardService,
+    private readonly yearly: YearlyReportService,
     private readonly overtime: OvertimeService,
     private readonly corrections: CorrectionsService,
     private readonly leave: LeaveService,
@@ -84,6 +87,16 @@ export class AttendanceController {
   @MessagePattern(P.ATTENDANCE_DASHBOARD)
   dashboard(@Payload() { actor, data }: Msg<{ date?: string }>) {
     return this.dashboards.summary(actor, data ?? {});
+  }
+
+  @MessagePattern(P.REPORT_YEARLY)
+  yearlyReport(@Payload() { actor, data }: Msg<YearlyReportQuery>) {
+    return this.yearly.report(actor, data);
+  }
+
+  @MessagePattern(P.REPORT_YEARLY_EXPORT)
+  yearlyExport(@Payload() { actor, data }: Msg<YearlyReportQuery>) {
+    return this.yearly.exportCsv(actor, data);
   }
 
   @MessagePattern(P.OVERTIME_LIST)

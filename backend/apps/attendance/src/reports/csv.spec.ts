@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttendanceRow } from '@remcheck/contracts';
-import { CSV_HEADER, toCsv } from './csv.js';
+import { CSV_HEADER, toCsv, YEARLY_CSV_HEADER, yearlyCsv } from './csv.js';
 
 function row(overrides: Partial<AttendanceRow> = {}): AttendanceRow {
   return {
@@ -93,5 +93,46 @@ describe('toCsv', () => {
     expect(line).toBe(
       '2026-12-09,DX-0001,Sari Wulandari,Finance,08:05,,Terlambat; Tidak absen pulang; Dikoreksi; Lembur menunggu,',
     );
+  });
+});
+
+describe('yearlyCsv', () => {
+  const tally = {
+    workdays: 240,
+    present: 220,
+    late: 4,
+    shortHours: 2,
+    missingCheckout: 1,
+    absent: 3,
+    annualLeave: 12,
+    sickLeave: 4,
+    personalLeave: 1,
+    overtimeDays: 2,
+    workedMinutes: 105_605,
+  };
+
+  it('writes one totals row per employee with hours as H:MM', () => {
+    const csv = yearlyCsv({
+      year: 2026,
+      through: '2026-12-10',
+      rows: [
+        {
+          employee: {
+            id: 'e1',
+            employeeNumber: 'DX-0005',
+            fullName: '=Budi, S.',
+            departmentId: 'd1',
+            departmentName: 'Finance',
+            positionName: 'Accountant',
+            isDeleted: false,
+          },
+          totals: tally,
+          months: [],
+        },
+      ],
+    });
+    const lines = csv.slice(1).trimEnd().split('\r\n');
+    expect(lines[0]).toBe(YEARLY_CSV_HEADER);
+    expect(lines[1]).toBe(`DX-0005,"'=Budi, S.",Finance,240,220,4,2,1,3,12,4,1,2,1760:05`);
   });
 });

@@ -5,5 +5,6 @@ export * from './employee.js';
 export * from './errors.js';
 export * from './leave.js';
 export * from './patterns.js';
+export * from './reports.js';
 export * from './roles.js';
 export * from './schedule.js';

@@ -1,4 +1,4 @@
-import type { AttendanceRow, AttendanceStatus } from '@remcheck/contracts';
+import type { AttendanceRow, AttendanceStatus, YearlyReport } from '@remcheck/contracts';
 import { wibMinuteOfDay } from '@remcheck/common';
 
 export const CSV_HEADER = 'Tanggal,NIK,Nama,Departemen,Masuk,Pulang,Status,Lokasi';
@@ -55,4 +55,34 @@ export function toCsv(rows: AttendanceRow[]): string {
     ].join(','),
   );
   return `﻿${[CSV_HEADER, ...body].join('\r\n')}\r\n`;
+}
+
+export const YEARLY_CSV_HEADER =
+  'NIK,Nama,Departemen,Hari kerja,Hadir,Terlambat,Kurang jam,Belum absen pulang,Tanpa keterangan,Cuti tahunan,Sakit,Izin,Lembur,Total jam kerja';
+
+function hours(minutes: number): string {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** One totals row per employee; the monthly split stays on screen. */
+export function yearlyCsv(report: YearlyReport): string {
+  const body = report.rows.map(({ employee, totals: t }) =>
+    [
+      textCell(employee.employeeNumber),
+      textCell(employee.fullName),
+      textCell(employee.departmentName),
+      t.workdays,
+      t.present,
+      t.late,
+      t.shortHours,
+      t.missingCheckout,
+      t.absent,
+      t.annualLeave,
+      t.sickLeave,
+      t.personalLeave,
+      t.overtimeDays,
+      hours(t.workedMinutes),
+    ].join(','),
+  );
+  return `﻿${[YEARLY_CSV_HEADER, ...body].join('\r\n')}\r\n`;
 }

@@ -23,7 +23,7 @@ function evidence(
 }
 
 /** Minutes between the later of check-in and window start, and check-out; raw span off-schedule. */
-function workedMinutes(a: Attendance): number | null {
+export function workedMinutes(a: Attendance): number | null {
   if (!a.checkOutAt) return null;
   const end = wibMinuteOfDay(a.checkOutAt);
   const checkIn = wibMinuteOfDay(a.checkInAt);

@@ -16,6 +16,7 @@ import { EmployeesController } from './employees/employees.controller.js';
 import { OnboardingService } from './employees/onboarding.service.js';
 import { HealthController } from './health.controller.js';
 import { LeaveController } from './leave/leave.controller.js';
+import { ReportsController } from './reports/reports.controller.js';
 import { DepartmentsController } from './master-data/departments.controller.js';
 import { HolidaysController } from './master-data/holidays.controller.js';
 import { PositionsController } from './master-data/positions.controller.js';
@@ -55,6 +56,7 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     MeController,
     // Before the records controller, so /attendance/dashboard is not read as an id.
     AdminAttendanceController,
+    ReportsController,
     AttendanceRecordsController,
     OvertimeController,
     CorrectionsController,

@@ -35,6 +35,7 @@ export const P = {
   EMPLOYEES_PURGE: 'employees.purge',
   EMPLOYEES_GET_MANY: 'employees.getMany',
   EMPLOYEES_ACTIVE_IDS: 'employees.activeIds',
+  EMPLOYEES_ROSTER: 'employees.roster',
   EMPLOYEES_EFFECTIVE_SCHEDULE: 'employees.effectiveSchedule',
 
   HOLIDAYS_LIST: 'holidays.list',
@@ -50,6 +51,8 @@ export const P = {
   ATTENDANCE_PHOTO: 'attendance.photo',
   ATTENDANCE_EXPORT: 'attendance.export',
   ATTENDANCE_DASHBOARD: 'attendance.dashboard',
+  REPORT_YEARLY: 'report.yearly',
+  REPORT_YEARLY_EXPORT: 'report.yearlyExport',
   OVERTIME_LIST: 'overtime.list',
   OVERTIME_REVIEW: 'overtime.review',
   CORRECTIONS_CREATE: 'corrections.create',

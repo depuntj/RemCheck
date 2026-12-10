@@ -11,6 +11,7 @@ import {
   type IdRef,
   type Msg,
   type PositionInput,
+  type RosterQuery,
   type WorkScheduleInput,
 } from '@remcheck/contracts';
 import { EmployeesService } from './employees/employees.service.js';
@@ -128,6 +129,11 @@ export class EmployeeController {
   @MessagePattern(P.EMPLOYEES_ACTIVE_IDS)
   activeIds(@Payload() { data }: Msg<{ departmentId?: string }>) {
     return this.employees.activeIds(data?.departmentId);
+  }
+
+  @MessagePattern(P.EMPLOYEES_ROSTER)
+  roster(@Payload() { data }: Msg<RosterQuery>) {
+    return this.employees.roster(data);
   }
 
   @MessagePattern(P.EMPLOYEES_EFFECTIVE_SCHEDULE)
