@@ -15,8 +15,8 @@
 }
 
 /*
- * Songket: an ivory work ground for tables and forms, and deep maroon cloth for the fields
- * that carry the brand (navigation, the day's clock, sign-in, media). Gold is the thread:
+ * Songket: an ivory work ground with a paper-toned navigation rail, and deep maroon cloth
+ * kept for the moments that carry the brand (the day's clock, sign-in, media). Gold is the thread:
  * rules, the wordmark, the primary action on cloth. State hues carry meaning only.
  */
 :root {
@@ -54,17 +54,17 @@
   --late-soft: oklch(0.95 0.045 65);
   --missing: oklch(0.52 0.19 25);
   --missing-soft: oklch(0.95 0.03 25);
-  --overtime: oklch(0.48 0.16 300);
-  --overtime-soft: oklch(0.95 0.035 300);
+  --overtime: oklch(0.43 0.1 262);
+  --overtime-soft: oklch(0.95 0.02 262);
 
-  --sidebar: var(--ink);
-  --sidebar-foreground: var(--ink-foreground);
-  --sidebar-primary: var(--gold);
-  --sidebar-primary-foreground: oklch(0.24 0.07 14);
-  --sidebar-accent: oklch(0.31 0.08 15);
-  --sidebar-accent-foreground: var(--ink-foreground);
-  --sidebar-border: var(--ink-line);
-  --sidebar-ring: var(--gold);
+  --sidebar: oklch(0.958 0.013 72);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.925 0.02 68);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 /* Cloth surfaces opt in with .dark: the day's clock, sign-in, the camera and photo review. */
@@ -90,7 +90,7 @@
   --ontime: oklch(0.8 0.13 155);
   --late: oklch(0.83 0.13 70);
   --missing: oklch(0.76 0.15 25);
-  --overtime: oklch(0.8 0.11 300);
+  --overtime: oklch(0.8 0.07 262);
 }
 
 @theme inline {
@@ -186,7 +186,7 @@
  */
 @utility songket-band {
   height: 12px;
-  background-color: var(--gold);
+  background-color: var(--band, var(--gold));
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 11h16v1H0zM1 9l7-7 7 7h-2L8 4 3 9zM8 5.5l1.75 1.75L8 9 6.25 7.25z'/%3E%3C/svg%3E")
     repeat-x left bottom / 16px 12px;
 }

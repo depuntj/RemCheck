@@ -27,7 +27,6 @@ export function DepartmentsPage() {
   return (
     <div className="w-full max-w-3xl">
       <PageHeader
-        eyebrow="Data master"
         title="Departemen"
         actions={
           <Button onClick={() => editor.open()}>

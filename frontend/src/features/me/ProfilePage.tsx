@@ -20,6 +20,14 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+
 export function ProfilePage() {
   const { user, logout } = useAuth();
   const today = useToday();
@@ -33,9 +41,20 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10 lg:[&>*]:max-w-lg">
-      <p className="text-sm font-medium text-muted-foreground">{ROLE_LABEL[user.role]}</p>
-      <h1 className="text-2xl font-bold tracking-tight">{user.fullName}</h1>
-      <p className="mt-0.5 text-muted-foreground">{user.email}</p>
+      <header className="flex items-center gap-4">
+        <span
+          aria-hidden
+          className="grid size-16 shrink-0 place-items-center rounded-full bg-ink font-display text-2xl font-semibold text-gold ring-1 ring-gold/40 ring-offset-2 ring-offset-background"
+        >
+          {initials(user.fullName)}
+        </span>
+        <div className="min-w-0">
+          <h1 className="truncate text-3xl font-semibold tracking-tight">{user.fullName}</h1>
+          <p className="mt-0.5 truncate text-muted-foreground">
+            {ROLE_LABEL[user.role]} · {user.email}
+          </p>
+        </div>
+      </header>
 
       <h2 className="mt-8 mb-2 px-1 text-sm font-semibold">Jadwal kerja</h2>
       <dl className="rounded-xl border bg-card" aria-busy={today.isPending}>

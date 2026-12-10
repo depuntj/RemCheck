@@ -208,7 +208,7 @@ export function OvertimePage() {
 
   return (
     <div className="w-full max-w-5xl">
-      <PageHeader eyebrow="Tinjauan" title="Lembur">
+      <PageHeader title="Lembur">
         Absensi di akhir pekan dan hari libur tercatat sebagai lembur dan perlu ditinjau.
       </PageHeader>
       <DataTable

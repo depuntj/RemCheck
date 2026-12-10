@@ -87,15 +87,17 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="shrink-0 px-5 pt-6 pb-5">
-        <Wordmark />
-        <SongketBand className="mt-4 opacity-80" />
+        <Wordmark className="text-primary" />
+        <SongketBand className="mt-4 opacity-70 [--band:var(--gold-ink)]" />
       </div>
 
       <nav aria-label="Menu admin" className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
         {NAV.map((group, index) => (
           <div key={group.heading ?? index}>
             {group.heading && (
-              <h2 className="mb-1 px-3 text-xs font-medium text-ink-muted">{group.heading}</h2>
+              <h2 className="mb-1 px-3 text-xs font-medium text-muted-foreground">
+                {group.heading}
+              </h2>
             )}
             <ul className="space-y-0.5">
               {group.items
@@ -112,7 +114,7 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                           'focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none',
                           isActive
                             ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                            : 'text-ink-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                            : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
                         )
                       }
                     >
@@ -122,7 +124,7 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                         <>
                           <span
                             aria-hidden
-                            className="grid min-w-6 place-items-center rounded-full bg-ink-foreground px-1.5 text-xs font-semibold text-ink tabular"
+                            className="grid min-w-6 place-items-center rounded-full bg-gold px-1.5 text-xs font-semibold text-ink tabular"
                           >
                             {waiting[item.badge]}
                           </span>
@@ -141,7 +143,7 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
         <NavLink
           to="/absen"
           onClick={onNavigate}
-          className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
           <Camera className="size-4.5" aria-hidden />
           Absen saya
@@ -149,13 +151,13 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex items-center gap-3 rounded-lg px-3 py-2">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{user.fullName}</p>
-            <p className="text-xs text-ink-muted">{ROLE_LABEL[user.role]}</p>
+            <p className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</p>
           </div>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={() => void logout()}
-            className="text-ink-muted hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
             aria-label="Keluar"
           >
             <LogOut />
@@ -171,11 +173,11 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh bg-sidebar songket-field text-sidebar-foreground lg:block">
+      <aside className="sticky top-0 hidden h-dvh border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:block">
         <AdminNav />
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-2 bg-sidebar px-3 text-sidebar-foreground lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-sidebar-border bg-sidebar px-3 text-sidebar-foreground lg:hidden">
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button
@@ -189,13 +191,13 @@ export function AdminLayout() {
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="w-72 border-sidebar-border bg-sidebar songket-field p-0 text-sidebar-foreground"
+            className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
           >
             <SheetTitle className="sr-only">Menu admin</SheetTitle>
             <AdminNav onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
-        <Wordmark className="text-xl" />
+        <Wordmark className="text-xl text-primary" />
       </header>
 
       <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">

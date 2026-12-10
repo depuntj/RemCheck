@@ -47,11 +47,13 @@ function DayRow({
         <p className="font-display text-2xl font-semibold tabular">{date.getUTCDate()}</p>
       </div>
       <div className="min-w-0 space-y-1.5">
-        <p className="font-semibold tabular">
-          {formatWibTime(record.checkIn.at)} –{' '}
-          {record.checkOut ? formatWibTime(record.checkOut.at) : '—'}
+        <p className="flex flex-wrap items-baseline gap-x-2 font-semibold tabular">
+          <span className="whitespace-nowrap">
+            {formatWibTime(record.checkIn.at)} –{' '}
+            {record.checkOut ? formatWibTime(record.checkOut.at) : '—'}
+          </span>
           {record.workedMinutes !== null && record.checkOut && (
-            <span className="ml-2 font-normal text-muted-foreground">
+            <span className="text-sm font-normal whitespace-nowrap text-muted-foreground">
               {formatDuration(record.workedMinutes)}
             </span>
           )}
@@ -75,7 +77,7 @@ function DayRow({
               onClick={onCorrect}
             >
               <FilePenLine aria-hidden />
-              Koreksi
+              <span className="hidden sm:inline">Koreksi</span>
             </Button>
           )
         )}
@@ -145,10 +147,7 @@ export function HistoryPage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10">
       <header className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Riwayat absensi</p>
-          <h1 className="text-2xl font-bold tracking-tight">{formatMonth(month)}</h1>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight">{formatMonth(month)}</h1>
         <div className="flex gap-1">
           <Button
             variant="outline"

@@ -141,7 +141,7 @@ function Detail({ record }: { record: AttendanceDetail }) {
           <p className="text-sm font-medium text-muted-foreground">
             {formatWibDate(record.workDate)}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight">{record.employee.fullName}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{record.employee.fullName}</h1>
           <p className="text-muted-foreground">
             {record.employee.positionName} · {record.employee.departmentName} ·{' '}
             <span className="tabular">{record.employee.employeeNumber}</span>

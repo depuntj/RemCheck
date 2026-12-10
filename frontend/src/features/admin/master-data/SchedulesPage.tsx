@@ -58,7 +58,6 @@ export function SchedulesPage() {
   return (
     <div className="w-full max-w-4xl">
       <PageHeader
-        eyebrow="Data master"
         title="Jadwal kerja"
         actions={
           <Button onClick={() => editor.open()}>

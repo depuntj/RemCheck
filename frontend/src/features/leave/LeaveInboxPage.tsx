@@ -191,7 +191,7 @@ export function LeaveInboxPage() {
 
   return (
     <div className="w-full max-w-3xl">
-      <PageHeader eyebrow="Cuti, sakit, dan izin" title="Cuti">
+      <PageHeader title="Cuti">
         {isHr
           ? 'Cuti yang disetujui menutup absen di hari itu dan tidak dihitung belum absen.'
           : 'Cuti diputuskan oleh HR. Kamu bisa melihat semua pengajuan.'}

@@ -35,7 +35,6 @@ export function HolidaysPage() {
   return (
     <div className="w-full max-w-3xl">
       <PageHeader
-        eyebrow="Data master"
         title={`Hari libur ${year}`}
         actions={
           <>

@@ -68,21 +68,36 @@ export function LoginPage() {
   const submitting = form.formState.isSubmitting;
 
   return (
-    <div className="dark relative flex min-h-dvh flex-col bg-background songket-field text-foreground">
-      <SongketBand className="absolute inset-x-0 top-0 opacity-70" />
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 pt-10 pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <div className="flex min-h-dvh flex-col bg-background lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section
+        aria-labelledby="login-title"
+        className="dark relative flex flex-col overflow-hidden bg-background songket-field px-6 pt-12 pb-10 text-foreground sm:px-10 lg:min-h-dvh lg:px-16 lg:py-14"
+      >
+        <SongketBand className="absolute inset-x-0 top-0 opacity-70" />
         <Wordmark />
-
-        <div className="mt-auto pt-16">
-          <h1 className="text-5xl font-semibold tracking-tight text-balance">
+        <div className="mt-12 max-w-xl lg:mt-auto">
+          <h1
+            id="login-title"
+            className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-7xl"
+          >
             Absen dari mana saja.
           </h1>
-          <p className="mt-3 text-muted-foreground">
+          <p className="mt-4 max-w-md text-muted-foreground lg:text-lg">
             Masuk untuk absen masuk dan pulang dengan foto dan lokasi.
+          </p>
+        </div>
+        <SongketBand className="absolute inset-x-0 bottom-0 hidden rotate-180 opacity-40 lg:block" />
+      </section>
+
+      <div className="flex flex-1 flex-col px-6 pt-10 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-10 lg:justify-center lg:px-16">
+        <div className="mx-auto w-full max-w-sm">
+          <h2 className="font-display text-3xl font-semibold tracking-tight">Masuk</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Gunakan email kantor dan kata sandimu.
           </p>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
               <FormField
                 control={form.control}
                 name="email"
@@ -124,7 +139,7 @@ export function LoginPage() {
               {failure && (
                 <p
                   role="alert"
-                  className="rounded-lg bg-missing/15 px-3 py-2.5 text-sm text-missing"
+                  className="rounded-lg border border-missing/25 bg-missing-soft px-3 py-2.5 text-sm text-missing"
                 >
                   {failure}
                 </p>
@@ -137,7 +152,7 @@ export function LoginPage() {
             </form>
           </Form>
 
-          <details className="group mt-8 text-sm">
+          <details className="group mt-8 border-t pt-5 text-sm">
             <summary className="cursor-pointer rounded text-muted-foreground select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               Akun demo
             </summary>
@@ -145,7 +160,7 @@ export function LoginPage() {
               Kata sandi semua akun:{' '}
               <span className="font-medium text-foreground">{DEMO_PASSWORD}</span>
             </p>
-            <ul className="mt-2 divide-y divide-border rounded-lg border">
+            <ul className="mt-2 divide-y divide-border overflow-hidden rounded-lg border bg-card">
               {DEMO_ACCOUNTS.map((account) => (
                 <li key={account.email}>
                   <button

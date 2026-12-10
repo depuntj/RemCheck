@@ -108,7 +108,6 @@ export function DashboardPage() {
   return (
     <div className="w-full max-w-5xl">
       <PageHeader
-        eyebrow={isToday ? 'Hari ini' : 'Ringkasan'}
         title={formatWibDate(date)}
         actions={
           <div className="flex items-center gap-2">
@@ -125,7 +124,9 @@ export function DashboardPage() {
             />
           </div>
         }
-      />
+      >
+        {isToday ? 'Kehadiran hari ini, diperbarui setiap menit.' : 'Kehadiran pada tanggal ini.'}
+      </PageHeader>
 
       {dashboard.isError && (
         <ErrorPanel error={dashboard.error} onRetry={() => void dashboard.refetch()} />

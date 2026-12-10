@@ -21,22 +21,22 @@ function Balance({ balance }: { balance: LeaveBalance }) {
   return (
     <section
       aria-labelledby="balance-heading"
-      className="rounded-xl bg-ink songket-field p-5 text-ink-foreground lg:sticky lg:top-10"
+      className="rounded-xl border bg-card p-5 shadow-[0_1px_2px_oklch(0.3_0.05_20/0.06)] lg:sticky lg:top-10"
     >
-      <h2 id="balance-heading" className="text-sm font-medium text-ink-muted">
+      <h2 id="balance-heading" className="text-sm font-medium text-muted-foreground">
         Sisa cuti tahunan {balance.year}
       </h2>
-      <p className="mt-1 font-display text-5xl font-semibold tracking-tight tabular">
+      <p className="mt-1 font-display text-5xl font-semibold tracking-tight text-primary tabular">
         {balance.remaining}
-        <span className="ml-1.5 text-base font-medium text-ink-muted">
+        <span className="ml-1.5 font-sans text-base font-medium text-muted-foreground">
           dari {balance.allowance} hari
         </span>
       </p>
-      <div aria-hidden className="mt-4 flex h-2 overflow-hidden rounded-full bg-white/12">
-        <div className="bg-gold" style={{ width: `${usedShare}%` }} />
-        <div className="bg-late" style={{ width: `${pendingShare}%` }} />
+      <div aria-hidden className="mt-4 flex h-2 overflow-hidden rounded-full bg-muted">
+        <div className="bg-primary" style={{ width: `${usedShare}%` }} />
+        <div className="bg-gold" style={{ width: `${pendingShare}%` }} />
       </div>
-      <p className="mt-2 text-sm text-ink-muted tabular">
+      <p className="mt-2 text-sm text-muted-foreground tabular">
         {balance.used} hari terpakai
         {balance.pending > 0 && ` · ${balance.pending} hari menunggu persetujuan`}
       </p>
@@ -106,10 +106,7 @@ export function MyLeavePage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10">
       <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Pengajuan saya</p>
-          <h1 className="text-2xl font-bold tracking-tight">Cuti</h1>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight">Cuti</h1>
         <Button onClick={() => setRequesting(true)}>
           <Plus aria-hidden />
           Ajukan cuti

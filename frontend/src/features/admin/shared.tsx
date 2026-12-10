@@ -19,12 +19,10 @@ export const errorText = (error: unknown) =>
   messageFor(error instanceof ApiError ? error.code : 'INTERNAL');
 
 export function PageHeader({
-  eyebrow,
   title,
   actions,
   children,
 }: {
-  eyebrow?: string;
   title: string;
   actions?: ReactNode;
   children?: ReactNode;
@@ -32,8 +30,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        {eyebrow && <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>}
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         {children && <p className="mt-1 max-w-prose text-muted-foreground">{children}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

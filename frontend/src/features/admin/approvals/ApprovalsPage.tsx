@@ -232,7 +232,7 @@ export function ApprovalsPage() {
 
   return (
     <div className="w-full max-w-3xl">
-      <PageHeader eyebrow="Koreksi absensi" title="Persetujuan">
+      <PageHeader title="Persetujuan">
         Koreksi diterapkan setelah disetujui HR dan IT oleh dua orang berbeda. Kamu menyetujui sisi{' '}
         {side ?? '—'}.
       </PageHeader>

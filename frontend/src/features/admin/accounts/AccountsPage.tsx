@@ -225,7 +225,7 @@ export function AccountsPage() {
 
   return (
     <div className="w-full max-w-6xl">
-      <PageHeader eyebrow="Admin IT" title="Akun">
+      <PageHeader title="Akun">
         Peran menentukan akses. Akun sendiri tidak bisa diubah dari sini.
       </PageHeader>
       <DataTable
