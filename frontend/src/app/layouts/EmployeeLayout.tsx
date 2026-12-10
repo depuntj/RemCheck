@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   Camera,
   FilePenLine,
   History,
@@ -21,6 +22,7 @@ const TABS: Tab[] = [
   { to: '/absen', label: 'Absen', icon: Camera },
   { to: '/riwayat', label: 'Riwayat', icon: History },
   { to: '/koreksi', label: 'Koreksi', icon: FilePenLine },
+  { to: '/cuti', label: 'Cuti', icon: CalendarDays },
   { to: '/profil', label: 'Profil', icon: UserRound },
 ];
 

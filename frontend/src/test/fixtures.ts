@@ -3,6 +3,7 @@ import type {
   AttendanceDto,
   AttendanceStatus,
   CorrectionDto,
+  LeaveDto,
   Schedule,
   TodayView,
 } from '@remcheck/contracts';
@@ -55,6 +56,7 @@ export function today(overrides: Partial<TodayView> = {}): TodayView {
     locationRequired: true,
     record: null,
     state: 'NOT_STARTED',
+    leave: null,
     ...overrides,
   };
 }
@@ -109,6 +111,26 @@ export function employee(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
     schedule: REGULER,
     locationRequired: false,
     hireDate: '2024-03-01',
+    ...overrides,
+  };
+}
+
+export function leave(overrides: Partial<LeaveDto> = {}): LeaveDto {
+  return {
+    id: 'l1',
+    employee: correction().employee,
+    type: 'ANNUAL',
+    startDate: '2026-12-14',
+    endDate: '2026-12-16',
+    days: 3,
+    reason: 'Pulang kampung untuk acara keluarga',
+    status: 'PENDING',
+    decidedBy: null,
+    decidedAt: null,
+    decisionNote: null,
+    createdAt: '2026-12-09T02:00:00Z',
+    canDecide: false,
+    canCancel: false,
     ...overrides,
   };
 }

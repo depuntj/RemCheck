@@ -29,6 +29,13 @@ const emptyPage = { items: [], total: 0, page: 1, pageSize: 20 };
 function fallback(url: string): Response {
   const path = new URL(url, 'http://test').pathname.replace(/^\/api/, '');
   if (path === '/corrections/pending-count') return json(200, { count: 2 });
+  if (path === '/leave/pending-count') return json(200, { count: 0 });
+  if (path === '/leave/mine') {
+    return json(200, {
+      balance: { year: 2026, allowance: 12, used: 0, pending: 0, remaining: 12 },
+      requests: [],
+    });
+  }
   if (path === '/attendance/dashboard') {
     return json(200, {
       date: '2026-12-09',
@@ -37,15 +44,24 @@ function fallback(url: string): Response {
       present: 0,
       late: 0,
       notCheckedIn: [],
+      onLeave: [],
       overtimePending: 0,
       correctionsPending: 0,
+      leavePending: 0,
     });
   }
   if (['/accounts', '/employees', '/attendance', '/overtime'].includes(path)) {
     return json(200, emptyPage);
   }
   if (
-    ['/departments', '/positions', '/work-schedules', '/holidays', '/corrections'].includes(path)
+    [
+      '/departments',
+      '/positions',
+      '/work-schedules',
+      '/holidays',
+      '/corrections',
+      '/leave',
+    ].includes(path)
   ) {
     return json(200, []);
   }

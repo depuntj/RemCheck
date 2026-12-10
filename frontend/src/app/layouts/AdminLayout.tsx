@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   CalendarClock,
+  CalendarDays,
   CalendarX2,
   Camera,
   ClipboardCheck,
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { usePendingLeave } from '@/features/leave/queries';
 
 interface NavItem {
   to: string;
@@ -31,7 +33,7 @@ interface NavItem {
   icon: LucideIcon;
   end?: boolean;
   roles?: readonly Role[];
-  badge?: 'corrections';
+  badge?: 'corrections' | 'leave';
 }
 
 const NAV: { heading?: string; items: NavItem[] }[] = [
@@ -45,6 +47,7 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
         icon: ClipboardCheck,
         badge: 'corrections',
       },
+      { to: '/admin/cuti', label: 'Cuti', icon: CalendarDays, badge: 'leave' },
       { to: '/admin/lembur', label: 'Lembur', icon: Clock4 },
     ],
   },
@@ -72,8 +75,11 @@ function usePendingCorrections() {
 
 function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth();
-  const { data: pending = 0 } = usePendingCorrections();
+  const { data: corrections = 0 } = usePendingCorrections();
+  // Only HR decides leave, so only HR is shown a count to act on.
+  const { data: leave = 0 } = usePendingLeave(user?.role === 'HR_ADMIN');
   if (!user) return null;
+  const waiting = { corrections, leave };
 
   return (
     <div className="flex h-full flex-col">
@@ -108,15 +114,15 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       <item.icon className="size-4.5" aria-hidden />
                       <span className="flex-1">{item.label}</span>
-                      {item.badge === 'corrections' && pending > 0 && (
+                      {item.badge && waiting[item.badge] > 0 && (
                         <>
                           <span
                             aria-hidden
                             className="grid min-w-6 place-items-center rounded-full bg-overtime px-1.5 text-xs font-semibold text-white tabular"
                           >
-                            {pending}
+                            {waiting[item.badge]}
                           </span>
-                          <span className="sr-only">, {pending} menunggu</span>
+                          <span className="sr-only">, {waiting[item.badge]} menunggu</span>
                         </>
                       )}
                     </NavLink>

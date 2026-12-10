@@ -60,6 +60,22 @@ describe('TodayCard', () => {
     expect(screen.getByText(copy)).toBeInTheDocument();
   });
 
+  it('replaces check-in with the leave on a day of approved leave', () => {
+    render(
+      <TodayCard
+        today={today({
+          leave: { id: 'l1', type: 'ANNUAL', startDate: '2026-12-09', endDate: '2026-12-11' },
+        })}
+        now={now}
+        onAction={() => {}}
+      />,
+    );
+    expect(screen.getByText('Sedang cuti tahunan')).toBeInTheDocument();
+    expect(screen.getByText(/sampai Jum, 11 Des/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Absen masuk' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Paling lambat masuk/)).not.toBeInTheDocument();
+  });
+
   it('warns that a day off counts as overtime', () => {
     render(<TodayCard today={today({ dayType: 'WEEKEND' })} now={now} onAction={() => {}} />);
     expect(screen.getByText(/dihitung sebagai lembur/)).toBeInTheDocument();

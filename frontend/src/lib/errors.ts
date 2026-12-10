@@ -22,10 +22,13 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CORRECTION_NOT_ALLOWED: 'Absensi ini tidak bisa dikoreksi lagi (lebih dari 30 hari).',
   CORRECTION_OPEN: 'Masih ada pengajuan koreksi yang menunggu untuk absensi ini.',
   NOT_PENDING: 'Pengajuan ini sudah diputuskan.',
-  SELF_APPROVAL: 'Kamu tidak bisa memutuskan absensimu sendiri.',
+  SELF_APPROVAL: 'Pengajuanmu sendiri diputuskan admin lain.',
   WRONG_SIDE: 'Peranmu tidak sesuai untuk persetujuan ini.',
   SIDE_ALREADY_APPROVED: 'Sisi ini sudah disetujui.',
   SAME_PERSON_BOTH_SIDES: 'Persetujuan HR dan IT harus dari orang yang berbeda.',
+  ON_LEAVE: 'Kamu sedang cuti hari ini, jadi absen ditutup.',
+  LEAVE_OVERLAP: 'Sudah ada pengajuan cuti di sebagian tanggal ini.',
+  LEAVE_QUOTA_EXCEEDED: 'Sisa cuti tahunan tidak cukup untuk tanggal ini.',
 };
 
 export function messageFor(code: string): string {

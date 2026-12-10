@@ -1,12 +1,19 @@
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { TodayView } from '@remcheck/contracts';
+import type { LeaveType, TodayView } from '@remcheck/contracts';
 import { latestOnTimeStart } from '@remcheck/contracts/schedule';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/StatusBadge';
+import { formatLeaveRange } from '@/features/leave/labels';
 import { formatDuration, formatWibDate, formatWibTime, minutesToHHmm } from '@/lib/wib';
 
 export type TodayAction = 'check-in' | 'check-out';
+
+const LEAVE_HEADLINE: Record<LeaveType, string> = {
+  ANNUAL: 'Sedang cuti tahunan',
+  SICK: 'Sedang izin sakit',
+  PERSONAL: 'Sedang izin',
+};
 
 const clock = (minutes: number) => minutesToHHmm(minutes).replace(':', '.');
 
@@ -52,11 +59,18 @@ export function TodayCard({
   busy?: boolean;
 }) {
   const now = useMinuteClock(fixedNow);
-  const { schedule, record, state } = today;
+  const { schedule, record, state, leave } = today;
+  // Check-in is closed on a day of approved leave; the service refuses it too.
+  const isOnLeave = leave !== null && state === 'NOT_STARTED';
   const windowLabel = `${clock(schedule.windowStart)}–${clock(schedule.windowEnd)}`;
   const isDayOff = today.dayType !== 'WORKDAY';
-  const action: TodayAction | null =
-    state === 'NOT_STARTED' ? 'check-in' : state === 'CHECKED_IN' ? 'check-out' : null;
+  const action: TodayAction | null = isOnLeave
+    ? null
+    : state === 'NOT_STARTED'
+      ? 'check-in'
+      : state === 'CHECKED_IN'
+        ? 'check-out'
+        : null;
 
   return (
     <section
@@ -82,7 +96,19 @@ export function TodayCard({
         </p>
 
         <div className="mt-4 space-y-1.5 text-base">
-          {state === 'NOT_STARTED' && (
+          {isOnLeave && (
+            <>
+              <p className="font-semibold">{LEAVE_HEADLINE[leave.type]}</p>
+              <p className="text-muted-foreground tabular">
+                {leave.endDate === today.workDate
+                  ? 'Hari terakhir cuti.'
+                  : `Berlaku sampai ${formatLeaveRange(leave.endDate, leave.endDate)}.`}{' '}
+                Absen ditutup selama cuti.
+              </p>
+            </>
+          )}
+
+          {state === 'NOT_STARTED' && !isOnLeave && (
             <>
               <p className="font-semibold">Belum absen masuk</p>
               {!isDayOff && (
@@ -123,7 +149,7 @@ export function TodayCard({
             </>
           )}
 
-          {isDayOff && (
+          {isDayOff && !isOnLeave && (
             <p className="pt-1 text-sm text-overtime">
               Hari ini {today.dayType === 'HOLIDAY' ? 'hari libur' : 'akhir pekan'}. Absensi
               dihitung sebagai lembur dan ditinjau HR.

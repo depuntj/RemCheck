@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { CheckInPage } from '@/features/me/CheckInPage';
 import { CorrectionsPage } from '@/features/me/CorrectionsPage';
 import { HistoryPage } from '@/features/me/HistoryPage';
+import { MyLeavePage } from '@/features/leave/MyLeavePage';
 import { ProfilePage } from '@/features/me/ProfilePage';
 import { CHANGE_PASSWORD_PATH, GoToLanding, RequireRole, RequireSession } from './guards';
 import { EmployeeLayout } from './layouts/EmployeeLayout';
@@ -38,6 +39,10 @@ const admin = {
   approvals: lazyPage(
     () => import('@/features/admin/approvals/ApprovalsPage'),
     (m) => m.ApprovalsPage,
+  ),
+  leave: lazyPage(
+    () => import('@/features/leave/LeaveInboxPage'),
+    (m) => m.LeaveInboxPage,
   ),
   overtime: lazyPage(
     () => import('@/features/admin/overtime/OvertimePage'),
@@ -82,6 +87,7 @@ export const routes: RouteObject[] = [
           { path: 'absen', element: <CheckInPage /> },
           { path: 'riwayat', element: <HistoryPage /> },
           { path: 'koreksi', element: <CorrectionsPage /> },
+          { path: 'cuti', element: <MyLeavePage /> },
           { path: 'profil', element: <ProfilePage /> },
         ],
       },
@@ -96,6 +102,7 @@ export const routes: RouteObject[] = [
               { path: 'absensi', lazy: admin.attendance },
               { path: 'absensi/:id', lazy: admin.attendanceDetail },
               { path: 'persetujuan', lazy: admin.approvals },
+              { path: 'cuti', lazy: admin.leave },
               { path: 'lembur', lazy: admin.overtime },
               { path: 'karyawan', lazy: admin.employees },
               { path: 'departemen', lazy: admin.departments },

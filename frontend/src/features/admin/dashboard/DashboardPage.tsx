@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { EmployeeSummary } from '@remcheck/contracts';
 import { Link } from 'react-router';
 import { cn } from 'cn';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,51 @@ function Stat({
   );
 }
 
+function PeopleSection({
+  id,
+  title,
+  people,
+  empty,
+}: {
+  id: string;
+  title: string;
+  people: EmployeeSummary[];
+  empty: string;
+}) {
+  return (
+    <section aria-labelledby={id} className="mt-8">
+      <h2 id={id} className="mb-3 text-lg font-semibold">
+        {title}
+        <span className="ml-2 font-normal text-muted-foreground tabular">{people.length}</span>
+      </h2>
+      {people.length === 0 ? (
+        <p className="rounded-xl border border-dashed px-5 py-10 text-center text-sm text-muted-foreground">
+          {empty}
+        </p>
+      ) : (
+        <ul className="grid gap-2 lg:grid-cols-2">
+          {people.map((person) => (
+            <li
+              key={person.id}
+              className="flex items-center justify-between gap-4 rounded-xl border bg-card px-5 py-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-medium">{person.fullName}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  {person.positionName} · {person.departmentName}
+                </p>
+              </div>
+              <span className="shrink-0 text-sm text-muted-foreground tabular">
+                {person.employeeNumber}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function DashboardPage() {
   const today = wibDate(new Date());
   const [filters, setFilters] = useUrlFilters({ tanggal: today });
@@ -84,8 +130,8 @@ export function DashboardPage() {
       )}
 
       {dashboard.isPending && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
         </div>
@@ -99,7 +145,7 @@ export function DashboardPage() {
               sebagai lembur dan menunggu tinjauan.
             </p>
           )}
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             <Stat label="Hadir" value={data.present} of={data.activeEmployees} />
             <Stat
               label="Terlambat"
@@ -118,44 +164,22 @@ export function DashboardPage() {
               value={data.correctionsPending}
               to="/admin/persetujuan"
             />
+            <Stat label="Cuti menunggu" value={data.leavePending} to="/admin/cuti" />
           </dl>
 
-          <section aria-labelledby="not-checked-in" className="mt-8">
-            <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h2 id="not-checked-in" className="text-lg font-semibold">
-                Belum absen masuk
-                <span className="ml-2 font-normal text-muted-foreground tabular">
-                  {data.notCheckedIn.length}
-                </span>
-              </h2>
-            </div>
-            {data.notCheckedIn.length === 0 ? (
-              <p className="rounded-xl border border-dashed px-5 py-10 text-center text-sm text-muted-foreground">
-                {data.dayType === 'WORKDAY'
-                  ? 'Semua karyawan aktif sudah absen masuk.'
-                  : 'Tidak ada yang wajib absen hari ini.'}
-              </p>
-            ) : (
-              <ul className="grid gap-2 lg:grid-cols-2">
-                {data.notCheckedIn.map((person) => (
-                  <li
-                    key={person.id}
-                    className="flex items-center justify-between gap-4 rounded-xl border bg-card px-5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{person.fullName}</p>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {person.positionName} · {person.departmentName}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm text-muted-foreground tabular">
-                      {person.employeeNumber}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PeopleSection
+            id="not-checked-in"
+            title="Belum absen masuk"
+            people={data.notCheckedIn}
+            empty={
+              data.dayType === 'WORKDAY'
+                ? 'Semua karyawan aktif sudah absen masuk.'
+                : 'Tidak ada yang wajib absen hari ini.'
+            }
+          />
+          {data.onLeave.length > 0 && (
+            <PeopleSection id="on-leave" title="Sedang cuti" people={data.onLeave} empty="" />
+          )}
         </>
       )}
     </div>
