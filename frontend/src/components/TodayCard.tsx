@@ -4,6 +4,7 @@ import type { LeaveType, TodayView } from '@remcheck/contracts';
 import { latestOnTimeStart } from '@remcheck/contracts/schedule';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/StatusBadge';
+import { SongketBand } from '@/components/Wordmark';
 import { formatLeaveRange } from '@/features/leave/labels';
 import { formatDuration, formatWibDate, formatWibTime, minutesToHHmm } from '@/lib/wib';
 
@@ -75,8 +76,9 @@ export function TodayCard({
   return (
     <section
       aria-label="Absensi hari ini"
-      className="dark flex flex-1 flex-col bg-background px-6 pt-8 pb-6 text-foreground lg:px-12 lg:py-12"
+      className="dark relative flex flex-1 flex-col bg-background songket-field px-6 pt-10 pb-6 text-foreground lg:px-12 lg:py-14"
     >
+      <SongketBand className="absolute inset-x-0 top-0 opacity-70" />
       <div className="flex flex-1 flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_17rem] lg:content-center lg:gap-x-20 lg:gap-y-16">
         <header className="lg:col-start-1">
           <p className="font-semibold">{formatWibDate(today.workDate)}</p>
@@ -89,7 +91,7 @@ export function TodayCard({
           aria-labelledby="today-schedule"
           className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-end"
         >
-          <h2 id="today-schedule" className="text-sm font-semibold">
+          <h2 id="today-schedule" className="font-display text-lg font-semibold text-gold">
             Jadwal hari ini
           </h2>
           <dl className="mt-3 border-t text-sm">
@@ -110,11 +112,11 @@ export function TodayCard({
           <p className="flex items-baseline gap-2">
             <time
               dateTime={now.toISOString()}
-              className="text-7xl font-bold tracking-tight tabular sm:text-8xl"
+              className="font-display text-8xl font-medium tracking-tight tabular sm:text-9xl"
             >
               {formatWibTime(now.toISOString())}
             </time>
-            <span className="text-lg font-semibold text-muted-foreground">WIB</span>
+            <span className="text-lg font-semibold tracking-widest text-gold">WIB</span>
           </p>
 
           <div className="mt-4 space-y-1.5 text-base">

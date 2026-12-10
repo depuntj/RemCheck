@@ -44,7 +44,7 @@ function DayRow({
         <p className="text-xs font-medium text-muted-foreground uppercase">
           {weekdayShort.format(date)}
         </p>
-        <p className="text-2xl font-bold tabular">{date.getUTCDate()}</p>
+        <p className="font-display text-2xl font-semibold tabular">{date.getUTCDate()}</p>
       </div>
       <div className="min-w-0 space-y-1.5">
         <p className="font-semibold tabular">

@@ -21,19 +21,19 @@ function Balance({ balance }: { balance: LeaveBalance }) {
   return (
     <section
       aria-labelledby="balance-heading"
-      className="rounded-xl bg-ink p-5 text-ink-foreground lg:sticky lg:top-10"
+      className="rounded-xl bg-ink songket-field p-5 text-ink-foreground lg:sticky lg:top-10"
     >
       <h2 id="balance-heading" className="text-sm font-medium text-ink-muted">
         Sisa cuti tahunan {balance.year}
       </h2>
-      <p className="mt-1 text-4xl font-bold tracking-tight tabular">
+      <p className="mt-1 font-display text-5xl font-semibold tracking-tight tabular">
         {balance.remaining}
         <span className="ml-1.5 text-base font-medium text-ink-muted">
           dari {balance.allowance} hari
         </span>
       </p>
       <div aria-hidden className="mt-4 flex h-2 overflow-hidden rounded-full bg-white/12">
-        <div className="bg-ink-foreground" style={{ width: `${usedShare}%` }} />
+        <div className="bg-gold" style={{ width: `${usedShare}%` }} />
         <div className="bg-late" style={{ width: `${pendingShare}%` }} />
       </div>
       <p className="mt-2 text-sm text-ink-muted tabular">

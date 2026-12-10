@@ -6,7 +6,11 @@ export const CHANGE_PASSWORD_PATH = '/ganti-password';
 
 function Restoring() {
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink" role="status" aria-live="polite">
+    <div
+      className="grid min-h-dvh place-items-center bg-ink songket-field"
+      role="status"
+      aria-live="polite"
+    >
       <span className="text-sm text-ink-muted">Memuat sesi…</span>
     </div>
   );

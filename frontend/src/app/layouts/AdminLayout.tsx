@@ -22,6 +22,7 @@ import { cn } from 'cn';
 import type { Role } from '@remcheck/contracts';
 import { ROLE_LABEL } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
+import { SongketBand, Wordmark } from '@/components/Wordmark';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -83,8 +84,9 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
-        <span className="text-lg font-bold tracking-tight">RemCheck</span>
+      <div className="shrink-0 px-5 pt-6 pb-5">
+        <Wordmark />
+        <SongketBand className="mt-4 opacity-80" />
       </div>
 
       <nav aria-label="Menu admin" className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
@@ -118,7 +120,7 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                         <>
                           <span
                             aria-hidden
-                            className="grid min-w-6 place-items-center rounded-full bg-overtime px-1.5 text-xs font-semibold text-white tabular"
+                            className="grid min-w-6 place-items-center rounded-full bg-ink-foreground px-1.5 text-xs font-semibold text-ink tabular"
                           >
                             {waiting[item.badge]}
                           </span>
@@ -167,7 +169,7 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="sticky top-0 hidden h-dvh bg-sidebar text-sidebar-foreground lg:block">
+      <aside className="sticky top-0 hidden h-dvh bg-sidebar songket-field text-sidebar-foreground lg:block">
         <AdminNav />
       </aside>
 
@@ -185,13 +187,13 @@ export function AdminLayout() {
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+            className="w-72 border-sidebar-border bg-sidebar songket-field p-0 text-sidebar-foreground"
           >
             <SheetTitle className="sr-only">Menu admin</SheetTitle>
             <AdminNav onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
-        <span className="font-bold tracking-tight">RemCheck</span>
+        <Wordmark className="text-xl" />
       </header>
 
       <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">

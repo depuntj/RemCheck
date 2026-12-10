@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { SongketBand, Wordmark } from '@/components/Wordmark';
 import { ApiError } from '@/lib/api';
 import { landingFor, useAuth } from '@/lib/auth';
 import { messageFor } from '@/lib/errors';
@@ -67,12 +68,15 @@ export function LoginPage() {
   const submitting = form.formState.isSubmitting;
 
   return (
-    <div className="dark flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="dark relative flex min-h-dvh flex-col bg-background songket-field text-foreground">
+      <SongketBand className="absolute inset-x-0 top-0 opacity-70" />
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 pt-10 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <p className="text-lg font-bold tracking-tight">RemCheck</p>
+        <Wordmark />
 
         <div className="mt-auto pt-16">
-          <h1 className="text-4xl font-bold tracking-tight text-balance">Absen dari mana saja.</h1>
+          <h1 className="text-5xl font-semibold tracking-tight text-balance">
+            Absen dari mana saja.
+          </h1>
           <p className="mt-3 text-muted-foreground">
             Masuk untuk absen masuk dan pulang dengan foto dan lokasi.
           </p>

@@ -27,7 +27,9 @@ function Stat({
     <>
       <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-2 flex items-baseline gap-1.5">
-        <span className={cn('text-4xl font-bold tracking-tight tabular', tone)}>{value}</span>
+        <span className={cn('font-display text-5xl font-semibold tracking-tight tabular', tone)}>
+          {value}
+        </span>
         {of !== undefined && <span className="text-muted-foreground tabular">/ {of}</span>}
       </dd>
     </>

@@ -34,13 +34,13 @@ export function AttendanceMap({
           <Circle
             center={center}
             radius={accuracyM}
-            pathOptions={{ color: '#7c3aed', weight: 1, fillOpacity: 0.12 }}
+            pathOptions={{ color: '#8a2432', weight: 1, fillOpacity: 0.12 }}
           />
         )}
         <CircleMarker
           center={center}
           radius={6}
-          pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#7c3aed', fillOpacity: 1 }}
+          pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#8a2432', fillOpacity: 1 }}
         />
       </MapContainer>
     </figure>
