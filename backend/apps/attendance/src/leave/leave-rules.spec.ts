@@ -67,7 +67,7 @@ describe('overlaps', () => {
 
 describe('annualBalance', () => {
   it('takes approved and pending annual leave of that year, ignoring other types and years', () => {
-    const balance = annualBalance(2026, [
+    const balance = annualBalance(2026, 12, [
       { type: 'ANNUAL', status: 'APPROVED', startDate: '2026-03-02', days: 3 },
       { type: 'ANNUAL', status: 'PENDING', startDate: '2026-12-21', days: 2 },
       { type: 'ANNUAL', status: 'REJECTED', startDate: '2026-06-01', days: 5 },
@@ -76,6 +76,14 @@ describe('annualBalance', () => {
       { type: 'ANNUAL', status: 'APPROVED', startDate: '2025-12-01', days: 4 },
     ]);
     expect(balance).toEqual({ year: 2026, allowance: 12, used: 3, pending: 2, remaining: 7 });
+  });
+
+  it("uses the employee's own allowance and never goes below zero", () => {
+    const taken = [
+      { type: 'ANNUAL' as const, status: 'APPROVED' as const, startDate: '2026-03-02', days: 10 },
+    ];
+    expect(annualBalance(2026, 15, taken)).toMatchObject({ allowance: 15, remaining: 5 });
+    expect(annualBalance(2026, 6, taken)).toMatchObject({ allowance: 6, remaining: 0 });
   });
 });
 

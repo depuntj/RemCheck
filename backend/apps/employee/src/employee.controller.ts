@@ -136,6 +136,11 @@ export class EmployeeController {
     return this.employees.roster(data);
   }
 
+  @MessagePattern(P.EMPLOYEES_LEAVE_ALLOWANCE)
+  leaveAllowance(@Payload() { data }: Msg<EmployeeRef>) {
+    return this.employees.leaveAllowance(data);
+  }
+
   @MessagePattern(P.EMPLOYEES_EFFECTIVE_SCHEDULE)
   effectiveSchedule(@Payload() { data }: Msg<EmployeeRef>) {
     return this.employees.effectiveSchedule(data.employeeId);

@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import type { EmployeeDto, EmployeeInput, Schedule } from '@remcheck/contracts';
+import { ANNUAL_LEAVE_DAYS, MAX_ANNUAL_LEAVE_DAYS } from '@remcheck/contracts/leave';
 import { ROLES } from '@remcheck/contracts/roles';
 import { scheduleProblem, TimeWindowInput } from '@/components/TimeWindowInput';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,12 @@ const schema = z
     departmentId: z.string().min(1, 'Pilih departemen.'),
     positionId: z.string().min(1, 'Pilih jabatan.'),
     hireDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Isi tanggal masuk.'),
+    annualLeaveDays: z
+      .string()
+      .refine(
+        (v) => /^\d+$/.test(v) && Number(v) <= MAX_ANNUAL_LEAVE_DAYS,
+        `Isi 0 sampai ${MAX_ANNUAL_LEAVE_DAYS} hari.`,
+      ),
     scheduleMode: z.enum(['NAMED', 'CUSTOM']),
     scheduleId: z.string(),
     customSchedule: z.custom<Schedule>(),
@@ -89,6 +96,7 @@ function defaultsFor(employee: EmployeeDto | null): Values {
     departmentId: employee?.department.id ?? '',
     positionId: employee?.position.id ?? '',
     hireDate: employee?.hireDate ?? '',
+    annualLeaveDays: String(employee?.annualLeaveDays ?? ANNUAL_LEAVE_DAYS),
     scheduleMode: employee?.scheduleMode ?? 'NAMED',
     scheduleId: employee?.scheduleId ?? '',
     customSchedule: employee?.schedule ?? REGULER,
@@ -109,6 +117,7 @@ function toInput(values: Values): EmployeeInput {
     departmentId: values.departmentId,
     positionId: values.positionId,
     hireDate: values.hireDate,
+    annualLeaveDays: Number(values.annualLeaveDays),
     scheduleMode: values.scheduleMode,
     scheduleId: custom ? null : values.scheduleId,
     customSchedule: custom ? values.customSchedule : null,
@@ -274,6 +283,29 @@ function EmployeeForm({ employee, onDone }: { employee: EmployeeDto | null; onDo
             )}
           />
           {text('hireDate', 'Tanggal masuk', { type: 'date', className: 'tabular' })}
+          <FormField
+            control={form.control}
+            name="annualLeaveDays"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Jatah cuti tahunan</FormLabel>
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={MAX_ANNUAL_LEAVE_DAYS}
+                      className="w-24 tabular"
+                      {...field}
+                    />
+                  </FormControl>
+                  <span className="text-sm text-muted-foreground">hari kerja per tahun</span>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </fieldset>
 
         <fieldset aria-labelledby={scheduleHeadingId} className="space-y-3 border-t pt-5">

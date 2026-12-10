@@ -36,6 +36,7 @@ export const P = {
   EMPLOYEES_GET_MANY: 'employees.getMany',
   EMPLOYEES_ACTIVE_IDS: 'employees.activeIds',
   EMPLOYEES_ROSTER: 'employees.roster',
+  EMPLOYEES_LEAVE_ALLOWANCE: 'employees.leaveAllowance',
   EMPLOYEES_EFFECTIVE_SCHEDULE: 'employees.effectiveSchedule',
 
   HOLIDAYS_LIST: 'holidays.list',

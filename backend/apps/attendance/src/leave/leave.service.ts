@@ -71,7 +71,8 @@ export class LeaveService {
     }
     await this.assertNoAttendance(actor.employeeId, days);
     if (input.type === 'ANNUAL') {
-      const { remaining } = annualBalance(Number(startDate.slice(0, 4)), mine);
+      const allowance = await this.employees.leaveAllowance(actor, actor.employeeId);
+      const { remaining } = annualBalance(Number(startDate.slice(0, 4)), allowance, mine);
       if (days.length > remaining) {
         throw appError(
           'LEAVE_QUOTA_EXCEEDED',
@@ -99,13 +100,19 @@ export class LeaveService {
   }
 
   async mine(actor: Actor): Promise<MyLeave> {
-    const rows = await this.leave.find({
-      where: { employeeId: actor.employeeId },
-      order: { startDate: 'DESC' },
-      take: LIST_LIMIT,
-    });
+    const [rows, allowance] = await Promise.all([
+      this.leave.find({
+        where: { employeeId: actor.employeeId },
+        order: { startDate: 'DESC' },
+        take: LIST_LIMIT,
+      }),
+      this.employees.leaveAllowance(actor, actor.employeeId),
+    ]);
     const year = Number(this.today().slice(0, 4));
-    return { balance: annualBalance(year, rows), requests: await this.toDtos(actor, rows) };
+    return {
+      balance: annualBalance(year, allowance, rows),
+      requests: await this.toDtos(actor, rows),
+    };
   }
 
   async list(actor: Actor, { status = 'PENDING' }: LeaveListQuery): Promise<LeaveDto[]> {

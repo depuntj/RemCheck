@@ -135,6 +135,29 @@ describe('leave requests', () => {
     }).expect(201);
   });
 
+  it('charges leave against the allowance HR set for the employee', async () => {
+    const patch = (annualLeaveDays: number) =>
+      stack
+        .api()
+        .patch(`/api/employees/${staff.id}`)
+        .auth(org.hr, { type: 'bearer' })
+        .send({ annualLeaveDays });
+    await patch(61).expect(400);
+    const updated = await patch(2).expect(200);
+    expect(updated.body.annualLeaveDays).toBe(2);
+
+    const mine = await as(staff.token).get('/api/leave/mine').expect(200);
+    expect(mine.body.balance).toMatchObject({ allowance: 2, remaining: 2 });
+    // Mon 14 .. Wed 16 December is three working days, one more than allowed.
+    const tooMuch = await request(staff.token);
+    expect(tooMuch.body).toMatchObject({ code: 'LEAVE_QUOTA_EXCEEDED', details: { remaining: 2 } });
+
+    await patch(20).expect(200);
+    await request(staff.token).expect(201);
+    const after = await as(staff.token).get('/api/leave/mine').expect(200);
+    expect(after.body.balance).toMatchObject({ allowance: 20, pending: 3, remaining: 17 });
+  });
+
   it('refuses a range with no working day', async () => {
     const weekend = await request(staff.token, { startDate: '2026-12-12', endDate: '2026-12-13' });
     expect(weekend.status).toBe(400);

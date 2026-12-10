@@ -1,10 +1,4 @@
-import {
-  ANNUAL_LEAVE_DAYS,
-  appError,
-  type LeaveBalance,
-  type LeaveStatus,
-  type LeaveType,
-} from '@remcheck/contracts';
+import { appError, type LeaveBalance, type LeaveStatus, type LeaveType } from '@remcheck/contracts';
 import { addDays, classifyDay } from '@remcheck/common';
 
 /** Sick leave is usually requested after the fact; older days go through HR directly. */
@@ -62,7 +56,7 @@ export interface LeaveCharge {
   days: number;
 }
 
-export function annualBalance(year: number, leave: LeaveCharge[]): LeaveBalance {
+export function annualBalance(year: number, allowance: number, leave: LeaveCharge[]): LeaveBalance {
   const annual = leave.filter((l) => l.type === 'ANNUAL' && l.startDate.startsWith(`${year}-`));
   const sum = (status: LeaveStatus) =>
     annual.filter((l) => l.status === status).reduce((total, l) => total + l.days, 0);
@@ -70,10 +64,10 @@ export function annualBalance(year: number, leave: LeaveCharge[]): LeaveBalance 
   const pending = sum('PENDING');
   return {
     year,
-    allowance: ANNUAL_LEAVE_DAYS,
+    allowance,
     used,
     pending,
-    remaining: Math.max(0, ANNUAL_LEAVE_DAYS - used - pending),
+    remaining: Math.max(0, allowance - used - pending),
   };
 }
 

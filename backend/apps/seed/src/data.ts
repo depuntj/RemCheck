@@ -7,6 +7,7 @@ import type {
   Role,
   Schedule,
 } from '@remcheck/contracts';
+import { ANNUAL_LEAVE_DAYS } from '@remcheck/contracts';
 import {
   addDays,
   classifyDay,
@@ -48,6 +49,7 @@ export interface SeedEmployee {
   scheduleId: string | null;
   customSchedule: Schedule | null;
   locationRequired: boolean;
+  annualLeaveDays: number;
   hireDate: string;
 }
 
@@ -346,6 +348,8 @@ export function buildSeed(today: string): Seed {
       scheduleId: named?.id ?? null,
       customSchedule: named ? null : CUSTOM_SCHEDULE,
       locationRequired,
+      // Managers and leads get a longer allowance, so the seed shows it varies.
+      annualLeaveDays: /Manager|Lead/.test(title) ? 15 : ANNUAL_LEAVE_DAYS,
       hireDate: addDays(today, -400 + i * 17),
     };
     employees.push(employee);

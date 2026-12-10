@@ -55,6 +55,8 @@ export interface EmployeeInput {
   scheduleId?: string | null;
   customSchedule?: Schedule | null;
   locationRequired?: boolean;
+  /** Working days of annual leave a year. */
+  annualLeaveDays?: number;
   hireDate: string;
 }
 
@@ -73,6 +75,7 @@ export interface EmployeeDto {
   scheduleName: string | null;
   schedule: Schedule;
   locationRequired: boolean;
+  annualLeaveDays: number;
   hireDate: string;
 }
 

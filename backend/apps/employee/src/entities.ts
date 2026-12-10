@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { ANNUAL_LEAVE_DAYS } from '@remcheck/contracts';
 
 abstract class Timestamped {
   @PrimaryGeneratedColumn('uuid')
@@ -98,6 +99,9 @@ export class Employee extends Timestamped {
 
   @Column({ name: 'location_required', default: true })
   locationRequired: boolean;
+
+  @Column({ name: 'annual_leave_days', type: 'smallint', default: ANNUAL_LEAVE_DAYS })
+  annualLeaveDays: number;
 
   @Column({ name: 'hire_date', type: 'date' })
   hireDate: string;

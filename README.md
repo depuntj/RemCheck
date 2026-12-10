@@ -170,7 +170,7 @@ A record can have only one open correction at a time. The state machine is in `b
 Employees request leave from _Cuti_. There are three types: _cuti tahunan_ (annual), _sakit_ (sick) and _izin_ (personal).
 
 - **Days**: a request counts working days only. Weekends and holidays in the range are skipped, and a range with no working day is refused.
-- **Allowance**: annual leave has 12 working days a year. Approved and waiting requests both count against it, so the balance can't be spent twice. Sick and personal leave don't use it.
+- **Allowance**: each employee has their own annual allowance in working days, set by an admin on the employee form (0 to 60, default 12). Approved and waiting requests both count against it, so the balance can't be spent twice. Sick and personal leave don't use it.
 - **Limits**: a request stays inside one calendar year, covers at most 31 days, and may start up to 30 days back so sick leave can be filed afterwards. It may not overlap the employee's other waiting or approved leave, or a day they already checked in.
 - **Decision**: only HR admins approve or reject, never their own leave. A rejection needs a note. IT admins can see the requests but not decide them.
 - **Effect**: on a day of approved leave check-in is closed, the dashboard lists the employee under _Sedang cuti_ instead of _Belum absen masuk_, and the check-in screen says so.

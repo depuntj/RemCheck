@@ -8,7 +8,9 @@ export type LeaveType = (typeof LEAVE_TYPES)[number];
 export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 /** Annual leave per calendar year, counted in working days. */
+/** The allowance a new employee starts with; HR can change it per employee. */
 export const ANNUAL_LEAVE_DAYS = 12;
+export const MAX_ANNUAL_LEAVE_DAYS = 60;
 
 /** Dates are `YYYY-MM-DD` in WIB; both ends are included. */
 export interface LeaveRequestInput {

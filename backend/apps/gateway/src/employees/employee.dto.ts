@@ -4,16 +4,25 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsInt,
   IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { ROLES, type Role, type ScheduleMode } from '@remcheck/contracts';
+import {
+  ANNUAL_LEAVE_DAYS,
+  MAX_ANNUAL_LEAVE_DAYS,
+  ROLES,
+  type Role,
+  type ScheduleMode,
+} from '@remcheck/contracts';
 import { MIN_PASSWORD_LENGTH } from '../auth/auth.dto.js';
 import { PageQueryDto } from '../http/query.dto.js';
 import { ScheduleBody } from '../master-data/master-data.dto.js';
@@ -69,6 +78,13 @@ export class EmployeeBody {
   @IsOptional()
   @IsBoolean()
   locationRequired?: boolean;
+
+  @ApiPropertyOptional({ default: ANNUAL_LEAVE_DAYS, maximum: MAX_ANNUAL_LEAVE_DAYS })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_ANNUAL_LEAVE_DAYS)
+  annualLeaveDays?: number;
 
   @ApiProperty({ example: '2026-01-05' })
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'hireDate must be YYYY-MM-DD' })

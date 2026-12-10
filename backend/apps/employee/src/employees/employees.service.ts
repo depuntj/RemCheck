@@ -10,14 +10,17 @@ import {
   type FindOptionsWhere,
 } from 'typeorm';
 import {
+  ANNUAL_LEAVE_DAYS,
   appError,
   assertAdmin,
+  MAX_ANNUAL_LEAVE_DAYS,
   type Actor,
   type EffectiveSchedule,
   type EmployeeDto,
   type EmployeeIds,
   type EmployeeInput,
   type EmployeeListQuery,
+  type EmployeeRef,
   type EmployeeSummary,
   type EmployeeUpdate,
   type IdRef,
@@ -80,7 +83,11 @@ export class EmployeesService {
 
   async create(actor: Actor, input: EmployeeInput): Promise<EmployeeDto> {
     assertAdmin(actor, 'add employees');
-    const employee = this.employees.create({ locationRequired: true, phone: null });
+    const employee = this.employees.create({
+      locationRequired: true,
+      annualLeaveDays: ANNUAL_LEAVE_DAYS,
+      phone: null,
+    });
     return this.save(employee, input);
   }
 
@@ -99,6 +106,7 @@ export class EmployeesService {
       scheduleId: employee.scheduleId,
       customSchedule: customScheduleOf(employee),
       locationRequired: employee.locationRequired,
+      annualLeaveDays: employee.annualLeaveDays,
       hireDate: employee.hireDate,
     };
     return this.save(employee, { ...current, ...changes });
@@ -143,6 +151,16 @@ export class EmployeesService {
     }));
   }
 
+  async leaveAllowance({ employeeId }: EmployeeRef): Promise<{ days: number }> {
+    const employee = await this.employees.findOne({
+      select: { id: true, annualLeaveDays: true },
+      where: { id: employeeId },
+      withDeleted: true,
+    });
+    if (!employee) throw appError('NOT_FOUND', 404, 'Employee not found');
+    return { days: employee.annualLeaveDays };
+  }
+
   private async summarize(rows: Employee[]): Promise<EmployeeSummary[]> {
     const lookups = await this.lookups(rows);
     return rows.map((e) => ({
@@ -179,6 +197,14 @@ export class EmployeesService {
       this.positions.findOneBy({ id: input.positionId }),
     ]);
     if (!department) throw appError('VALIDATION', 400, 'Unknown department');
+    const leaveDays = input.annualLeaveDays ?? employee.annualLeaveDays;
+    if (!Number.isInteger(leaveDays) || leaveDays < 0 || leaveDays > MAX_ANNUAL_LEAVE_DAYS) {
+      throw appError(
+        'VALIDATION',
+        400,
+        `Annual leave must be a whole number of days from 0 to ${MAX_ANNUAL_LEAVE_DAYS}`,
+      );
+    }
     if (!position || position.departmentId !== department.id) {
       throw appError('VALIDATION', 400, 'The position does not belong to this department');
     }
@@ -190,6 +216,7 @@ export class EmployeesService {
       departmentId: department.id,
       positionId: position.id,
       locationRequired: input.locationRequired ?? employee.locationRequired,
+      annualLeaveDays: leaveDays,
       hireDate: input.hireDate,
     });
     await this.applySchedule(employee, input);
@@ -264,6 +291,7 @@ export class EmployeesService {
       scheduleName,
       schedule,
       locationRequired: e.locationRequired,
+      annualLeaveDays: e.annualLeaveDays,
       hireDate: e.hireDate,
     };
   }

@@ -94,4 +94,21 @@ describe('EmployeeFormDialog', () => {
       }),
     );
   });
+
+  it("saves the employee's own annual leave allowance and refuses an impossible one", async () => {
+    renderScreen(<EmployeeFormDialog open employee={employee()} onClose={() => {}} />);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('option', { name: 'Marketing Specialist' });
+    const allowance = within(dialog).getByLabelText('Jatah cuti tahunan');
+    expect(allowance).toHaveValue(12);
+
+    fireEvent.change(allowance, { target: { value: '61' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    expect(await within(dialog).findByText('Isi 0 sampai 60 hari.')).toBeInTheDocument();
+    expect(patched).toBeUndefined();
+
+    fireEvent.change(allowance, { target: { value: '15' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(patched).toMatchObject({ annualLeaveDays: 15 }));
+  });
 });

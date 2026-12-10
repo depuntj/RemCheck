@@ -35,6 +35,17 @@ export class EmployeeDirectory {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
+  async leaveAllowance(actor: Actor, employeeId: string): Promise<number> {
+    const { days } = await call<{ days: number }>(
+      this.client,
+      'employee',
+      P.EMPLOYEES_LEAVE_ALLOWANCE,
+      actor,
+      { employeeId },
+    );
+    return days;
+  }
+
   roster(actor: Actor, query: RosterQuery): Promise<RosterEntry[]> {
     return call(this.client, 'employee', P.EMPLOYEES_ROSTER, actor, query);
   }

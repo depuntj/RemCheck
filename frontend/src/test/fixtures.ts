@@ -110,6 +110,7 @@ export function employee(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
     scheduleName: 'Reguler',
     schedule: REGULER,
     locationRequired: false,
+    annualLeaveDays: 12,
     hireDate: '2024-03-01',
     ...overrides,
   };
