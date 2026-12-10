@@ -21,7 +21,7 @@ function Balance({ balance }: { balance: LeaveBalance }) {
   return (
     <section
       aria-labelledby="balance-heading"
-      className="rounded-xl bg-ink p-5 text-ink-foreground"
+      className="rounded-xl bg-ink p-5 text-ink-foreground lg:sticky lg:top-10"
     >
       <h2 id="balance-heading" className="text-sm font-medium text-ink-muted">
         Sisa cuti tahunan {balance.year}
@@ -104,7 +104,7 @@ export function MyLeavePage() {
   const [requesting, setRequesting] = useState(false);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10">
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Pengajuan saya</p>
@@ -116,7 +116,10 @@ export function MyLeavePage() {
         </Button>
       </div>
 
-      <div className="mt-6 space-y-6" aria-busy={leave.isPending}>
+      <div
+        className="mt-6 space-y-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0"
+        aria-busy={leave.isPending}
+      >
         {leave.isPending && (
           <>
             <Skeleton className="h-36 rounded-xl" />

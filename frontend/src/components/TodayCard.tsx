@@ -75,99 +75,122 @@ export function TodayCard({
   return (
     <section
       aria-label="Absensi hari ini"
-      className="dark flex flex-1 flex-col bg-background px-6 pt-8 pb-6 text-foreground"
+      className="dark flex flex-1 flex-col bg-background px-6 pt-8 pb-6 text-foreground lg:px-12 lg:py-12"
     >
-      <header>
-        <p className="font-semibold">{formatWibDate(today.workDate)}</p>
-        <p className="mt-1 text-sm text-muted-foreground tabular">
-          {today.scheduleName ?? 'Jadwal khusus'} · {windowLabel}
-        </p>
-      </header>
+      <div className="flex flex-1 flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_17rem] lg:content-center lg:gap-x-20 lg:gap-y-16">
+        <header className="lg:col-start-1">
+          <p className="font-semibold">{formatWibDate(today.workDate)}</p>
+          <p className="mt-1 text-sm text-muted-foreground tabular">
+            {today.scheduleName ?? 'Jadwal khusus'} · {windowLabel}
+          </p>
+        </header>
 
-      <div className="mt-auto pt-12">
-        <p className="flex items-baseline gap-2">
-          <time
-            dateTime={now.toISOString()}
-            className="text-7xl font-bold tracking-tight tabular sm:text-8xl"
-          >
-            {formatWibTime(now.toISOString())}
-          </time>
-          <span className="text-lg font-semibold text-muted-foreground">WIB</span>
-        </p>
+        <section
+          aria-labelledby="today-schedule"
+          className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-end"
+        >
+          <h2 id="today-schedule" className="text-sm font-semibold">
+            Jadwal hari ini
+          </h2>
+          <dl className="mt-3 border-t text-sm">
+            {[
+              ['Tepat waktu sampai', clock(latestOnTimeStart(schedule))],
+              ['Minimal jam kerja', `${schedule.minWorkMinutes / 60} jam`],
+              ['Lokasi', today.locationRequired ? 'Wajib' : 'Tidak wajib'],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 border-b py-3">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-semibold tabular">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        <div className="mt-4 space-y-1.5 text-base">
-          {isOnLeave && (
-            <>
-              <p className="font-semibold">{LEAVE_HEADLINE[leave.type]}</p>
-              <p className="text-muted-foreground tabular">
-                {leave.endDate === today.workDate
-                  ? 'Hari terakhir cuti.'
-                  : `Berlaku sampai ${formatLeaveRange(leave.endDate, leave.endDate)}.`}{' '}
-                Absen ditutup selama cuti.
+        <div className="mt-auto pt-12 lg:col-start-1 lg:mt-0 lg:pt-0">
+          <p className="flex items-baseline gap-2">
+            <time
+              dateTime={now.toISOString()}
+              className="text-7xl font-bold tracking-tight tabular sm:text-8xl"
+            >
+              {formatWibTime(now.toISOString())}
+            </time>
+            <span className="text-lg font-semibold text-muted-foreground">WIB</span>
+          </p>
+
+          <div className="mt-4 space-y-1.5 text-base">
+            {isOnLeave && (
+              <>
+                <p className="font-semibold">{LEAVE_HEADLINE[leave.type]}</p>
+                <p className="text-muted-foreground tabular">
+                  {leave.endDate === today.workDate
+                    ? 'Hari terakhir cuti.'
+                    : `Berlaku sampai ${formatLeaveRange(leave.endDate, leave.endDate)}.`}{' '}
+                  Absen ditutup selama cuti.
+                </p>
+              </>
+            )}
+
+            {state === 'NOT_STARTED' && !isOnLeave && (
+              <>
+                <p className="font-semibold">Belum absen masuk</p>
+                {!isDayOff && (
+                  <p className="text-muted-foreground tabular">
+                    {deadlineCopy(schedule, wibMinute(now.toISOString()))}
+                  </p>
+                )}
+              </>
+            )}
+
+            {record && (
+              <>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold tabular">
+                  <span>Masuk {formatWibTime(record.checkIn.at)}</span>
+                  {record.checkOut && <span>Pulang {formatWibTime(record.checkOut.at)}</span>}
+                </p>
+                {state === 'CHECKED_IN' ? (
+                  <p className="text-muted-foreground tabular">
+                    <span className="text-foreground">
+                      {formatDuration(minutesBetween(record.checkIn.at, now))} bekerja
+                    </span>
+                    {!isDayOff && (
+                      <>
+                        {' · '}boleh pulang mulai{' '}
+                        {clock(
+                          Math.max(wibMinute(record.checkIn.at), schedule.windowStart) +
+                            schedule.minWorkMinutes,
+                        )}
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground tabular">
+                    {formatDuration(record.workedMinutes ?? 0)} bekerja
+                  </p>
+                )}
+                <StatusBadge status={record.status} dayType={today.dayType} className="pt-1" />
+              </>
+            )}
+
+            {isDayOff && !isOnLeave && (
+              <p className="pt-1 text-sm text-overtime">
+                Hari ini {today.dayType === 'HOLIDAY' ? 'hari libur' : 'akhir pekan'}. Absensi
+                dihitung sebagai lembur dan ditinjau HR.
               </p>
-            </>
-          )}
+            )}
+          </div>
 
-          {state === 'NOT_STARTED' && !isOnLeave && (
-            <>
-              <p className="font-semibold">Belum absen masuk</p>
-              {!isDayOff && (
-                <p className="text-muted-foreground tabular">
-                  {deadlineCopy(schedule, wibMinute(now.toISOString()))}
-                </p>
-              )}
-            </>
-          )}
-
-          {record && (
-            <>
-              <p className="flex flex-wrap gap-x-4 gap-y-1 font-semibold tabular">
-                <span>Masuk {formatWibTime(record.checkIn.at)}</span>
-                {record.checkOut && <span>Pulang {formatWibTime(record.checkOut.at)}</span>}
-              </p>
-              {state === 'CHECKED_IN' ? (
-                <p className="text-muted-foreground tabular">
-                  <span className="text-foreground">
-                    {formatDuration(minutesBetween(record.checkIn.at, now))} bekerja
-                  </span>
-                  {!isDayOff && (
-                    <>
-                      {' · '}boleh pulang mulai{' '}
-                      {clock(
-                        Math.max(wibMinute(record.checkIn.at), schedule.windowStart) +
-                          schedule.minWorkMinutes,
-                      )}
-                    </>
-                  )}
-                </p>
-              ) : (
-                <p className="text-muted-foreground tabular">
-                  {formatDuration(record.workedMinutes ?? 0)} bekerja
-                </p>
-              )}
-              <StatusBadge status={record.status} dayType={today.dayType} className="pt-1" />
-            </>
-          )}
-
-          {isDayOff && !isOnLeave && (
-            <p className="pt-1 text-sm text-overtime">
-              Hari ini {today.dayType === 'HOLIDAY' ? 'hari libur' : 'akhir pekan'}. Absensi
-              dihitung sebagai lembur dan ditinjau HR.
-            </p>
+          {action && (
+            <Button
+              size="xl"
+              className="mt-8 w-full lg:w-auto lg:min-w-72 lg:px-10"
+              disabled={busy}
+              onClick={() => onAction(action)}
+            >
+              {busy && <LoaderCircle className="animate-spin" aria-hidden />}
+              {action === 'check-in' ? 'Absen masuk' : 'Absen pulang'}
+            </Button>
           )}
         </div>
-
-        {action && (
-          <Button
-            size="xl"
-            className="mt-8 w-full"
-            disabled={busy}
-            onClick={() => onAction(action)}
-          >
-            {busy && <LoaderCircle className="animate-spin" aria-hidden />}
-            {action === 'check-in' ? 'Absen masuk' : 'Absen pulang'}
-          </Button>
-        )}
       </div>
     </section>
   );

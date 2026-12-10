@@ -84,6 +84,37 @@ function DayRow({
   );
 }
 
+function MonthSummary({ month, records }: { month: string; records: AttendanceDto[] }) {
+  const count = (pick: (record: AttendanceDto) => boolean) => `${records.filter(pick).length} hari`;
+  const worked = records.reduce((total, record) => total + (record.workedMinutes ?? 0), 0);
+  const rows: [string, string][] = [
+    ['Hadir', `${records.length} hari`],
+    ['Terlambat', count((r) => r.status.late)],
+    ['Kurang jam', count((r) => r.status.shortHours === true)],
+    ['Belum absen pulang', count((r) => r.status.missingCheckout)],
+    ['Total jam kerja', formatDuration(worked)],
+  ];
+  const headingId = `summary-${month}`;
+  return (
+    <section aria-labelledby={headingId} className="lg:sticky lg:top-10">
+      <h2 id={headingId} className="text-sm font-semibold">
+        Ringkasan {formatMonth(month)}
+      </h2>
+      <dl className="mt-3 rounded-xl border bg-card text-sm">
+        {rows.map(([label, value]) => (
+          <div
+            key={label}
+            className="flex items-baseline justify-between gap-4 border-b px-5 py-3 last:border-b-0"
+          >
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function HistoryPage() {
   const today = wibDate(new Date());
   const currentMonth = today.slice(0, 7);
@@ -112,7 +143,7 @@ export function HistoryPage() {
     setParams(next === currentMonth ? {} : { bulan: next }, { replace: true });
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10">
       <header className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Riwayat absensi</p>
@@ -139,64 +170,69 @@ export function HistoryPage() {
         </div>
       </header>
 
-      <section
-        aria-busy={history.isPending}
-        className="mt-6 overflow-hidden rounded-xl border bg-card"
-      >
-        {history.isPending && (
-          <ul aria-label="Memuat">
-            {Array.from({ length: 5 }, (_, i) => (
-              <li key={i} className="flex gap-4 border-b px-5 py-4 last:border-b-0">
-                <Skeleton className="h-11 w-12" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-5 w-48" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-10">
+        <div>
+          <section
+            aria-busy={history.isPending}
+            className="overflow-hidden rounded-xl border bg-card"
+          >
+            {history.isPending && (
+              <ul aria-label="Memuat">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <li key={i} className="flex gap-4 border-b px-5 py-4 last:border-b-0">
+                    <Skeleton className="h-11 w-12" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-5 w-48" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-        {history.isError && (
-          <div className="px-5 py-12 text-center">
-            <p role="alert" className="text-sm text-missing">
-              {messageFor(history.error instanceof ApiError ? history.error.code : 'INTERNAL')}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={() => void history.refetch()}
-            >
-              Coba lagi
-            </Button>
-          </div>
-        )}
+            {history.isError && (
+              <div className="px-5 py-12 text-center">
+                <p role="alert" className="text-sm text-missing">
+                  {messageFor(history.error instanceof ApiError ? history.error.code : 'INTERNAL')}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => void history.refetch()}
+                >
+                  Coba lagi
+                </Button>
+              </div>
+            )}
 
-        {history.isSuccess && records.length === 0 && (
-          <p className="px-5 py-12 text-center text-sm text-muted-foreground">
-            Belum ada absensi di {formatMonth(month)}.
+            {history.isSuccess && records.length === 0 && (
+              <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+                Belum ada absensi di {formatMonth(month)}.
+              </p>
+            )}
+
+            {records.length > 0 && (
+              <ul aria-label={`Absensi ${formatMonth(month)}`}>
+                {records.map((record) => (
+                  <DayRow
+                    key={record.id}
+                    record={record}
+                    correctable={isCorrectable(record.workDate)}
+                    correctionPending={pendingFor.has(record.id)}
+                    onCorrect={() => setCorrecting(record)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <p className="mt-4 text-sm text-muted-foreground">
+            Koreksi bisa diajukan untuk absensi {CORRECTION_WINDOW_DAYS} hari terakhir.
           </p>
-        )}
-
-        {records.length > 0 && (
-          <ul aria-label={`Absensi ${formatMonth(month)}`}>
-            {records.map((record) => (
-              <DayRow
-                key={record.id}
-                record={record}
-                correctable={isCorrectable(record.workDate)}
-                correctionPending={pendingFor.has(record.id)}
-                onCorrect={() => setCorrecting(record)}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <p className="mt-4 text-sm text-muted-foreground">
-        Koreksi bisa diajukan untuk absensi {CORRECTION_WINDOW_DAYS} hari terakhir.
-      </p>
+        </div>
+        {history.isSuccess && <MonthSummary month={month} records={records} />}
+      </div>
 
       <CorrectionDialog record={correcting} onClose={() => setCorrecting(null)} />
     </div>

@@ -41,6 +41,17 @@ describe('history', () => {
     vi.unstubAllGlobals();
   });
 
+  it('sums up the month beside the list', async () => {
+    serveHistory();
+    renderAt('/riwayat');
+    const summary = await screen.findByRole('region', { name: 'Ringkasan Desember 2026' });
+    await waitFor(() =>
+      expect(within(summary).getByText('Hadir').nextSibling).toHaveTextContent('2 hari'),
+    );
+    expect(within(summary).getByText('Terlambat').nextSibling).toHaveTextContent('1 hari');
+    expect(within(summary).getByText('Belum absen pulang').nextSibling).toHaveTextContent('1 hari');
+  });
+
   it('lists the month with statuses and asks for the current month', async () => {
     const fetchMock = serveHistory();
     renderAt('/riwayat');

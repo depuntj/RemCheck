@@ -32,7 +32,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10 lg:[&>*]:max-w-lg">
       <p className="text-sm font-medium text-muted-foreground">{ROLE_LABEL[user.role]}</p>
       <h1 className="text-2xl font-bold tracking-tight">{user.fullName}</h1>
       <p className="mt-0.5 text-muted-foreground">{user.email}</p>

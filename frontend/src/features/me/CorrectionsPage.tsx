@@ -83,7 +83,7 @@ export function CorrectionsPage() {
   const corrections = useMyCorrections();
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10 lg:max-w-5xl lg:px-10 lg:[&>*]:max-w-2xl">
       <p className="text-sm font-medium text-muted-foreground">Pengajuan saya</p>
       <h1 className="text-2xl font-bold tracking-tight">Koreksi absensi</h1>
 
