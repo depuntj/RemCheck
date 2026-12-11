@@ -216,7 +216,7 @@ The gateway does the recording, so no feature can forget it:
   - After 10 wrong passwords for one account within 15 minutes, that account cannot sign in for the rest of the 15 minutes, from any address. The count comes from the audit log.
 - **Tokens**
   - Access tokens are HS256 JWTs, signed with `JWT_SECRET`. A secret shorter than 32 characters stops the service from starting.
-  - Refresh tokens are stored only as hashes and rotate on every use. Using one that was already used ends all of that user's sessions, because it means the token was copied.
+  - Refresh tokens are stored only as hashes and rotate on every use. Using one that was already used ends all of that user's sessions, because it means the token was copied. Tabs of one browser share the cookie, so they take turns to refresh (Web Locks) and never send a token another tab has just rotated.
 - **Requests**
   - Bodies are validated, and unknown fields are refused.
   - Every query is parameterised. `%` and `_` typed into a search box are matched literally.
@@ -235,6 +235,7 @@ Known limits:
 
 - An access token stays valid for up to 15 minutes after its user is locked or loses a role. Account management is the exception: it checks the stored role on every call.
 - The services trust each other on the Docker network without their own authentication.
+- Web Locks need a secure context (HTTPS or localhost). Over plain http each tab refreshes on its own, and two tabs refreshing at the same moment can end the session.
 - Swagger at `/api/docs` is open to anyone who can reach the site.
 - Anyone who knows an email can pause that account's sign-in for 15 minutes on purpose, by entering wrong passwords.
 

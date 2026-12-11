@@ -35,6 +35,24 @@ describe('api', () => {
     await expect(refreshSession()).resolves.toBeNull();
   });
 
+  it('waits for a refresh running in another tab before sending its own', async () => {
+    let release = () => {};
+    const otherTab = new Promise<void>((resolve) => (release = resolve));
+    const request = vi.fn(async (_name: string, task: () => Promise<unknown>) => {
+      await otherTab;
+      return task();
+    });
+    vi.stubGlobal('navigator', { locks: { request } });
+    fetchMock.mockResolvedValue(json(200, { accessToken: 'new-token', user }));
+
+    const pending = refreshSession();
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+    release();
+    await expect(pending).resolves.toMatchObject({ accessToken: 'new-token' });
+    expect(request).toHaveBeenCalledWith('remcheck-refresh', expect.any(Function));
+  });
+
   it('sends the access token and parses JSON', async () => {
     fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
     await expect(api('/attendance/today')).resolves.toEqual({ ok: true });

@@ -66,16 +66,29 @@ async function send(path: string, init: RequestInit, token: string | null): Prom
 }
 
 /**
+ * Tabs share the refresh cookie, and replaying a rotated token ends every session, so a tab
+ * sends its refresh only after any other tab's has landed and updated the cookie.
+ */
+function acrossTabs<T>(task: () => Promise<T>): Promise<T> {
+  // Web Locks exist only in secure contexts; over plain http each tab refreshes on its own.
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request('remcheck-refresh', task) : task();
+}
+
+/**
  * Trades the httpOnly refresh cookie for a new access token. Concurrent callers share one
  * request, because the server rotates the refresh token and a second use would be rejected.
  */
 export function refreshSession(): Promise<SessionPayload | null> {
   refreshing ??= (async () => {
     try {
-      const response = await send('/auth/refresh', { method: 'POST' }, null);
-      // 204: there is no session cookie, so nobody is signed in.
-      if (!response.ok || response.status === 204) return null;
-      const session = (await response.json()) as SessionPayload;
+      const session = await acrossTabs(async () => {
+        const response = await send('/auth/refresh', { method: 'POST' }, null);
+        // 204: there is no session cookie, so nobody is signed in.
+        if (!response.ok || response.status === 204) return null;
+        return (await response.json()) as SessionPayload;
+      });
+      if (!session) return null;
       accessToken = session.accessToken;
       refreshListeners.forEach((listener) => listener(session));
       return session;
