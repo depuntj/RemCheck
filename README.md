@@ -253,7 +253,7 @@ Known limits:
 | Audit log                                                            |          |          |    ✓     |
 | Edit attendance directly                                             |          |          |          |
 
-Admins are employees too. Nobody approves or reviews their own attendance.
+Admins are employees too. Nobody approves or reviews their own attendance. An admin's account is IT's to manage even through the employee record: HR can't remove an HR or IT admin, or change their email or name. Nobody can remove their own employee record.
 
 ## Before a real deployment
 

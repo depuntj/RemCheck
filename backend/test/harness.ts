@@ -16,7 +16,7 @@ import { EmployeeModule } from '../apps/employee/src/employee.module.js';
 import { configureApp } from '../apps/gateway/src/app.setup.js';
 import { GatewayModule } from '../apps/gateway/src/gateway.module.js';
 
-const systemActor: Actor = { userId: 'system', employeeId: 'system', role: 'IT_ADMIN' };
+const systemActor: Actor = { userId: 'system', employeeId: 'system', role: 'HR_ADMIN' };
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -117,14 +117,21 @@ export async function bootStack(): Promise<Stack> {
       mustChangePassword = false,
     }) {
       const id = employeeId ?? crypto.randomUUID();
-      const { userId } = await services.auth
-        .get(AuthService)
-        .createAccount(systemActor, { employeeId: id, email, fullName: email, password, role });
-      if (!mustChangePassword) {
-        await services.auth
-          .get(DataSource)
-          .query('UPDATE users SET must_change_password = 0 WHERE id = ?', [userId]);
-      }
+      const { userId } = await services.auth.get(AuthService).createAccount(systemActor, {
+        employeeId: id,
+        email,
+        fullName: email,
+        password,
+        role: 'EMPLOYEE',
+      });
+      // Granting an admin role checks the granter's stored account, which the system actor has not.
+      await services.auth
+        .get(DataSource)
+        .query('UPDATE users SET role = ?, must_change_password = ? WHERE id = ?', [
+          role,
+          mustChangePassword,
+          userId,
+        ]);
       return { userId, employeeId: id };
     },
     async login(email, password = 'Password123!') {

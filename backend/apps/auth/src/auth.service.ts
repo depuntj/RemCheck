@@ -18,6 +18,7 @@ import { CLOCK, isDuplicateKey, type Clock } from '@remcheck/common';
 import { AuditService } from './audit/audit.service.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { TokenService } from './tokens/token.service.js';
+import { assertItAdmin } from './users/it-admin.js';
 import { User } from './users/user.entity.js';
 import { normalizeEmail, toSessionUser } from './users/user.mapper.js';
 
@@ -91,8 +92,8 @@ export class AuthService {
 
   async createAccount(actor: Actor, request: CreateAccountRequest): Promise<{ userId: string }> {
     if (!isAdmin(actor.role)) throw appError('FORBIDDEN', 403, 'Only admins can create accounts');
-    if (request.role !== 'EMPLOYEE' && actor.role !== 'IT_ADMIN') {
-      throw appError('FORBIDDEN', 403, 'Only IT admins can grant admin roles');
+    if (request.role !== 'EMPLOYEE') {
+      await assertItAdmin(this.users, actor, 'Only IT admins can grant admin roles');
     }
     try {
       const user = await this.users.save(
@@ -116,6 +117,8 @@ export class AuthService {
 
   async updateIdentity(actor: Actor, request: UpdateIdentityRequest): Promise<void> {
     if (!isAdmin(actor.role)) throw appError('FORBIDDEN', 403, 'Only admins can edit employees');
+    const target = await this.users.findOneBy({ employeeId: request.employeeId });
+    if (target && target.id !== actor.userId) await this.assertMayManage(actor, target);
     try {
       await this.users.update(
         { employeeId: request.employeeId },
@@ -129,6 +132,9 @@ export class AuthService {
 
   async deleteAccountByEmployee(actor: Actor, { employeeId }: EmployeeRef): Promise<void> {
     if (!isAdmin(actor.role)) throw appError('FORBIDDEN', 403, 'Only admins can remove accounts');
+    const target = await this.users.findOneBy({ employeeId });
+    if (!target) return;
+    await this.assertMayRemove(actor, target);
     await this.users.delete({ employeeId });
   }
 
@@ -136,9 +142,24 @@ export class AuthService {
     if (!isAdmin(actor.role)) throw appError('FORBIDDEN', 403, 'Only admins can lock accounts');
     const user = await this.users.findOneBy({ employeeId });
     if (!user) return;
+    await this.assertMayRemove(actor, user);
     user.isLocked = true;
     await this.users.save(user);
     await this.tokens.revokeAllFor(user.id);
+  }
+
+  private async assertMayRemove(actor: Actor, target: User): Promise<void> {
+    if (target.id === actor.userId) {
+      throw appError('FORBIDDEN', 403, 'You cannot lock or remove your own account');
+    }
+    await this.assertMayManage(actor, target);
+  }
+
+  /** Admin accounts are IT's to manage, so HR reaching one through its employee record is refused. */
+  private async assertMayManage(actor: Actor, target: User): Promise<void> {
+    if (target.role !== 'EMPLOYEE') {
+      await assertItAdmin(this.users, actor, 'Only IT admins can change an admin account');
+    }
   }
 
   private async findUser(userId: string): Promise<User> {

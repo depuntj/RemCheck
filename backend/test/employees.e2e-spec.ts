@@ -4,6 +4,7 @@ import { bootStack, type Stack } from './harness.js';
 describe('gateway employees and master data', () => {
   let stack: Stack;
   let hr: string;
+  let hrEmployeeId: string;
   let departmentId: string;
   let positionId: string;
 
@@ -37,7 +38,10 @@ describe('gateway employees and master data', () => {
 
   beforeEach(async () => {
     await stack.reset();
-    await stack.createUser({ email: 'hr@remcheck.test', role: 'HR_ADMIN' });
+    ({ employeeId: hrEmployeeId } = await stack.createUser({
+      email: 'hr@remcheck.test',
+      role: 'HR_ADMIN',
+    }));
     hr = await stack.login('hr@remcheck.test');
     const department = await as(hr).post('/api/departments', { name: 'Finance', code: 'fin' });
     expect(department.status).toBe(201);
@@ -145,6 +149,29 @@ describe('gateway employees and master data', () => {
     for (const change of [{ password: 'Changed123!' }, { role: 'IT_ADMIN' }]) {
       await as(hr).patch(`/api/employees/${body.id}`, change).expect(400);
     }
+  });
+
+  it('leaves admin accounts to IT, so HR cannot remove or rename one', async () => {
+    const itAdmin = await stack.createUser({ email: 'it@remcheck.test', role: 'IT_ADMIN' });
+    const it = await stack.login('it@remcheck.test');
+    const { body: hire } = await as(hr).post('/api/employees', newHire()).expect(201);
+    const { body: found } = await as(it).get('/api/accounts?search=sari').expect(200);
+    await as(it)
+      .patch(`/api/accounts/${found.items[0].userId}/role`, { role: 'HR_ADMIN' })
+      .expect(200);
+
+    await as(hr).delete(`/api/employees/${itAdmin.employeeId}`).expect(403);
+    await stack.login('it@remcheck.test');
+    await as(hr).patch(`/api/employees/${hire.id}`, { email: 'taken@remcheck.test' }).expect(403);
+    const { body: unchanged } = await as(hr).get(`/api/employees/${hire.id}`).expect(200);
+    expect(unchanged.email).toBe('sari@remcheck.test');
+
+    await as(it).delete(`/api/employees/${hire.id}`).expect(204);
+  });
+
+  it('refuses to remove the employee record of whoever is asking', async () => {
+    await as(hr).delete(`/api/employees/${hrEmployeeId}`).expect(403);
+    await stack.login('hr@remcheck.test');
   });
 
   it('refuses to delete a department that is in use', async () => {
