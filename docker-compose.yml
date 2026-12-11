@@ -2,6 +2,7 @@ name: remcheck
 
 x-service: &service
   restart: unless-stopped
+  networks: [internal]
   depends_on:
     mysql:
       condition: service_healthy
@@ -18,6 +19,9 @@ x-tcp-healthcheck: &tcp-healthcheck
 
 x-jwt: &jwt
   JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me-before-any-real-use}
+
+x-internal-key: &internal-key
+  INTERNAL_KEY: ${INTERNAL_KEY:-local-demo-internal-key-change-me-before-any-real-use}
 
 x-hosts: &hosts
   AUTH_TCP_HOST: auth
@@ -49,6 +53,7 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    networks: [internal]
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       TZ: UTC
@@ -65,7 +70,7 @@ services:
     <<: *service
     build: { context: ., dockerfile: backend/Dockerfile, args: { APP: auth } }
     environment:
-      <<: [*db, *auth-db, *jwt]
+      <<: [*db, *auth-db, *jwt, *internal-key]
       AUTH_TCP_PORT: 4001
     healthcheck:
       <<: *tcp-healthcheck
@@ -81,7 +86,7 @@ services:
     <<: *service
     build: { context: ., dockerfile: backend/Dockerfile, args: { APP: employee } }
     environment:
-      <<: [*db, *employee-db]
+      <<: [*db, *employee-db, *internal-key]
       EMPLOYEE_TCP_PORT: 4002
     healthcheck:
       <<: *tcp-healthcheck
@@ -97,7 +102,7 @@ services:
     <<: *service
     build: { context: ., dockerfile: backend/Dockerfile, args: { APP: attendance } }
     environment:
-      <<: [*db, *attendance-db, *hosts]
+      <<: [*db, *attendance-db, *hosts, *internal-key]
       PHOTO_DIR: /data/photos
     volumes:
       - photos:/data/photos
@@ -118,8 +123,9 @@ services:
       auth: { condition: service_healthy }
       employee: { condition: service_healthy }
       attendance: { condition: service_healthy }
+    networks: [edge, internal]
     environment:
-      <<: [*hosts, *jwt]
+      <<: [*hosts, *jwt, *internal-key]
       GATEWAY_PORT: 3000
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     healthcheck:
@@ -129,6 +135,7 @@ services:
   seed:
     build: { context: ., dockerfile: backend/Dockerfile, args: { APP: seed } }
     restart: 'no'
+    networks: [internal]
     depends_on:
       auth: { condition: service_healthy }
       employee: { condition: service_healthy }
@@ -144,8 +151,16 @@ services:
     restart: unless-stopped
     depends_on:
       gateway: { condition: service_healthy }
+    networks: [edge]
     ports:
       - '${WEB_PORT:-8080}:8080'
+
+# nginx sits on the edge alone and only the gateway joins both, so the services and MySQL are
+# out of nginx's reach; the internal network has no route out either.
+networks:
+  edge: {}
+  internal:
+    internal: true
 
 volumes:
   mysql-data:

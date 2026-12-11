@@ -8,6 +8,7 @@ import { NestFactory } from '@nestjs/core';
 import { Transport } from '@nestjs/microservices';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { internalKey, verifyingDeserializer } from '@remcheck/common';
 import type { Actor, Role } from '@remcheck/contracts';
 import { AttendanceModule } from '../apps/attendance/src/attendance.module.js';
 import { AuthModule } from '../apps/auth/src/auth.module.js';
@@ -39,7 +40,7 @@ async function startService(
   process.env[`${envPrefix}_TCP_PORT`] = String(port);
   const service = await NestFactory.createMicroservice(module, {
     transport: Transport.TCP,
-    options: { host: '127.0.0.1', port },
+    options: { host: '127.0.0.1', port, deserializer: verifyingDeserializer(internalKey()) },
     logger: false,
     abortOnError: false,
   });

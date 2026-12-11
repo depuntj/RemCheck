@@ -78,7 +78,8 @@ browser ──HTTP──▶ web (nginx: static React build, proxies /api)
   - It maps service errors to one JSON shape: `{ statusCode, code, message, details? }`. The `code` is stable, and the frontend maps it to Indonesian copy.
   - It owns no data.
 - **Services**
-  - They listen on TCP inside the Docker network only.
+  - They listen on TCP on an internal Docker network that the gateway and MySQL share with them and nginx is not on.
+  - Every message to a service is signed with `INTERNAL_KEY` (HMAC-SHA256 over the pattern, the time and the body). A service refuses a message that is unsigned, altered, older than 30 seconds or already seen, so the actor a message carries can only come from the gateway or another service.
   - Each owns its own schema.
   - When one needs another's data, it asks by message. For example, attendance asks employee for the effective schedule at check-in.
 - **Photos**
@@ -234,7 +235,7 @@ The gateway does the recording, so no feature can forget it:
 Known limits:
 
 - An access token stays valid for up to 15 minutes after its user is locked or loses a role. Account management is the exception: it checks the stored role on every call.
-- The services trust each other on the Docker network without their own authentication.
+- The gateway and the services share one `INTERNAL_KEY`, so a service that is taken over can pose as any user to the others. Their traffic is not encrypted, so anyone who can read the internal network sees it.
 - Web Locks need a secure context (HTTPS or localhost). Over plain http each tab refreshes on its own, and two tabs refreshing at the same moment can end the session.
 - Swagger at `/api/docs` is open to anyone who can reach the site.
 - Anyone who knows an email can pause that account's sign-in for 15 minutes on purpose, by entering wrong passwords.
@@ -261,6 +262,7 @@ Admins are employees too. Nobody approves or reviews their own attendance. An ad
 The compose file is set up so the demo starts with one command, which means some values are public. Change these first:
 
 - `JWT_SECRET`: without it, compose falls back to a demo key written in this repository, and anyone who knows a key can sign tokens as any user. The services warn at every start while the demo key is in use, and refuse a key shorter than 32 characters. Generate one with `openssl rand -base64 48` and put it in `.env`.
+- `INTERNAL_KEY`: the same applies. Anyone who knows it and can reach a service port can act as any user. Generate a different one the same way.
 - `MYSQL_ROOT_PASSWORD` and the three service passwords in `docker/mysql/init.sql` and `docker-compose.yml`.
 - `COOKIE_SECURE=true` once the site is served over HTTPS, so the refresh cookie is never sent in clear text.
 - The seeded demo accounts all share `Password123!`. Start from an empty database, or lock or reset them.
@@ -272,7 +274,7 @@ Requirements: Node 22.12+ and pnpm.
 ```sh
 pnpm install
 pnpm dev:db                  # MySQL in Docker on port 3307, with the three schemas and users
-cp .env.example .env         # then set JWT_SECRET, e.g. to the output of: openssl rand -base64 48
+cp .env.example .env         # then set JWT_SECRET and INTERNAL_KEY, each e.g. to: openssl rand -base64 48
 pnpm build
 ```
 

@@ -3,7 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { intEnv, jwtSecret } from '@remcheck/common';
+import { internalKey, intEnv, jwtSecret, signingSerializer } from '@remcheck/common';
 import { AccountsController } from './accounts/accounts.controller.js';
 import { AdminAttendanceController } from './attendance/admin.controller.js';
 import { AuditGuard, AuditInterceptor, AuditTrail } from './audit/audit.js';
@@ -33,6 +33,7 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     options: {
       host: process.env[`${prefix}_TCP_HOST`] ?? '127.0.0.1',
       port: intEnv(`${prefix}_TCP_PORT`, defaultPort),
+      serializer: signingSerializer(internalKey()),
     },
   }),
 });

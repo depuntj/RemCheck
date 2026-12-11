@@ -17,24 +17,30 @@ export function intEnv(name: string, fallback?: number): number {
   return value;
 }
 
-/** The value docker-compose.yml falls back to, so the demo starts with one command. */
+/** The values docker-compose.yml falls back to, so the demo starts with one command. */
 export const DEMO_JWT_SECRET = 'local-demo-secret-change-me-before-any-real-use';
+export const DEMO_INTERNAL_KEY = 'local-demo-internal-key-change-me-before-any-real-use';
 
 const MIN_SECRET_LENGTH = 32;
 
-/**
- * The key access tokens are signed with. Anyone who knows it can sign in as anyone, so a
- * short one is refused and the public demo one is called out at every start.
- */
-export function jwtSecret(): string {
-  const secret = requireEnv('JWT_SECRET');
+/** A short secret is refused and the public demo one is called out at every start. */
+function secretEnv(name: string, demo: string, risk: string): string {
+  const secret = requireEnv(name);
   if (secret.length < MIN_SECRET_LENGTH) {
-    throw new Error(`JWT_SECRET must be at least ${MIN_SECRET_LENGTH} characters`);
+    throw new Error(`${name} must be at least ${MIN_SECRET_LENGTH} characters`);
   }
-  if (secret === DEMO_JWT_SECRET) {
-    console.warn(
-      'Using the public demo JWT_SECRET: anyone can forge a session. Set JWT_SECRET before any real use.',
-    );
+  if (secret === demo) {
+    console.warn(`Using the public demo ${name}: ${risk}. Set ${name} before any real use.`);
   }
   return secret;
+}
+
+/** The key access tokens are signed with. Anyone who knows it can sign in as anyone. */
+export function jwtSecret(): string {
+  return secretEnv('JWT_SECRET', DEMO_JWT_SECRET, 'anyone can forge a session');
+}
+
+/** The key messages between the services are signed with. Anyone who knows it can act as anyone. */
+export function internalKey(): string {
+  return secretEnv('INTERNAL_KEY', DEMO_INTERNAL_KEY, 'anyone on the network can call a service');
 }

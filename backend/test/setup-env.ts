@@ -1,5 +1,6 @@
 const defaults: Record<string, string> = {
   JWT_SECRET: 'test-secret-that-is-long-enough-for-hs256',
+  INTERNAL_KEY: 'test-internal-key-that-is-long-enough',
   WEB_ORIGIN: 'http://localhost:5173',
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true',
   AUTH_DB_HOST: '127.0.0.1',

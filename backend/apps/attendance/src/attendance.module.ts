@@ -1,7 +1,15 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CLOCK, intEnv, systemClock, typeOrmOptions, type Clock } from '@remcheck/common';
+import {
+  CLOCK,
+  internalKey,
+  intEnv,
+  signingSerializer,
+  systemClock,
+  typeOrmOptions,
+  type Clock,
+} from '@remcheck/common';
 import { AttendanceController } from './attendance.controller.js';
 import { AttendanceService } from './attendance/attendance.service.js';
 import { CorrectionsService } from './corrections/corrections.service.js';
@@ -27,6 +35,7 @@ const tcpClient = (name: string, prefix: string, defaultPort: number) => ({
     options: {
       host: process.env[`${prefix}_TCP_HOST`] ?? '127.0.0.1',
       port: intEnv(`${prefix}_TCP_PORT`, defaultPort),
+      serializer: signingSerializer(internalKey()),
     },
   }),
 });
